@@ -1,5 +1,12 @@
 # Pocketwave CJ-01
 
+## Patch 1.0.2 — December 15, 2026
+
+When you open an updated homepage, your browser now requests the styles, scripts and icon for that release. This helps prevent an older design from appearing alongside newer features.
+
+- Added the release number to stylesheet, script and favicon URLs.
+- Added checks for asset versions and script order before publishing.
+
 ## Patch 1.0.1 — December 15, 2026
 
 Every Pocketwave update now needs patch notes before it can go live. GitHub publishes those same notes when the update lands.
