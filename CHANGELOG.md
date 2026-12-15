@@ -1,5 +1,14 @@
 # Pocketwave CJ-01
 
+## Patch 1.0.4 — December 15, 2026
+
+After a minute of inactivity, the menu now fades into the sunset. Press a button or tap the screen to pick up where you left off.
+
+- Added a gentle wake animation that brings back the app icons one by one, followed by the selection corners.
+- Added the option to press again to skip the wake animation without opening an app.
+- Updated the D-pad with a seamless surface and a shallow thumb indent.
+- Improved the portrait screen border with even spacing and corners that match the landscape design.
+
 ## Patch 1.0.3 — December 15, 2026
 
 Pocketwave now keeps its proportions as you resize the window or rotate your phone. The controls and menu icons scale with the handheld, and the selection stays with your app.
