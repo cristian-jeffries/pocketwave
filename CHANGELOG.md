@@ -1,0 +1,15 @@
+# Pocketwave CJ-01
+
+## Patch 1.0.0 — December 15, 2026
+
+The title screen now fades into a warmer sunset. Stick around for a few seconds and you’ll see the robot spot a dandelion, pick it and blow the seeds across the sky.
+
+- Added a staggered entrance for the name, subtitle and “Press Any Button” prompt.
+- Updated the lettering with sunset colors and pixel shadows.
+- Updated the start prompt with a soft pulse and animated arrows.
+- Added two clouds that drift independently of the title.
+- Added the dandelion animation to the title screen and idle screensaver.
+- Improved the robot’s gaze and reach while keeping its original hands and seated pose.
+- Removed the on-screen Quick Access shortcut. Start and Home still open it from the title.
+- Fixed a sideways jump and brief flash when entering the menu in portrait mode.
+- Added tests to catch changes to the robot’s original artwork and idle pose.

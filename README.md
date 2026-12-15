@@ -1,10 +1,10 @@
 # Pocketwave CJ-01
 
-[Play the portfolio](https://cristian-jeffries.github.io/pocketwave/) · [Download Cristian’s résumé](https://cristian-jeffries.github.io/pocketwave/Cristian_Jeffries_Resume.pdf)
+[Play the portfolio](https://cristian-jeffries.github.io/pocketwave/) · [Download Cristian’s résumé](https://cristian-jeffries.github.io/pocketwave/Cristian_Jeffries_Resume.pdf) · [Patch notes](CHANGELOG.md) · [GitHub Releases](https://github.com/cristian-jeffries/pocketwave/releases)
 
 I’m Cristian Jeffries, a UI/UX designer, frontend developer and musician. I built Pocketwave as a handheld you can play in a browser. The screen is my portfolio, and the controls work all the way from the title screen to a 16-step synthesizer.
 
-**Short on time?** Press **Start** on the title screen for selected projects, my résumé and email. Press **A** to explore all six apps.
+**Short on time?** Press **Start** (or **S**) anytime during the title animation for selected projects, my résumé and email. Press **A** to explore all six apps.
 
 ## Try a few things
 

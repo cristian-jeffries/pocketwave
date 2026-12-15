@@ -9,6 +9,15 @@ Pocketwave is Cristian Jeffries’ interactive portfolio. Preserve the feeling o
 - Check Git status first and preserve unrelated edits. Prefer a short branch for visual experiments. Preview locally, review the diff and publish when requested. Changes on `main` deploy from the root to https://cristian-jeffries.github.io/pocketwave/. Use case-sensitive relative URLs throughout.
 - Keep these decisions current when Cristian changes direction. Update the README when controls or setup change. Keep private notes, credentials and unapproved work out of this public repo.
 
+## Patch notes and releases
+
+- Every push to `main` gets exactly one new patch entry, including tiny fixes, tests and documentation changes. Include it in the same push. Do not publish a separate follow-up commit just for the notes.
+- Before merging, fetch `origin/main` and tags, read recent entries in `CHANGELOG.md` and check GitHub Releases. Compare the full proposed change against the last published version. Resolve gaps or conflicting numbers and omit changes already covered or reverted.
+- Start at `1.0.0`. Increment the patch for small changes and fixes, the minor for new features or substantial improvements, and the major for fundamental redesigns. Reset all lower numbers to zero. Use the largest applicable bump once per push.
+- Prepend the entry below the project heading in `CHANGELOG.md`. Follow the first entry’s format exactly. Use `## Patch X.Y.Z — Month D, YYYY` with the Phoenix release date, a blank line, one short paragraph of one to three sentences, a blank line and a short hyphen list. Leave earlier entries intact.
+- Write for visitors in plain language. Use one change per bullet, sentence case and a final period. Start with Added, Updated, Improved, Fixed or Removed. Include only changes shipping in this release.
+- After pushing, tag the exact published `main` commit as `vX.Y.Z`. Publish a GitHub Release titled `Patch X.Y.Z — Month D, YYYY` with the paragraph and bullets copied verbatim from the newest entry. Verify the tag, release text and live Pages deployment. If publication is interrupted, finish that release before incrementing again.
+
 ## Physical design
 
 - The handheld is the whole site. Center it in one viewport. Keep the portfolio inside the LCD, including overlays, navigation and scrolling. No external header, page sections, decorative room scene or body scroll.
@@ -19,7 +28,7 @@ Pocketwave is Cristian Jeffries’ interactive portfolio. Preserve the feeling o
 
 ## Screen sequence and motion
 
-1. Show the short loading sequence on the device for about 1.1 seconds. The animated pixel sunset title reads “Cristian Jeffries”, “INTERACTIVE PORTFOLIO” and “PRESS ANY BUTTON”. Keep the starter choice and companion removed.
+1. Show the short loading sequence on the device for about 1.1 seconds. The animated pixel sunset title reads “Cristian Jeffries”, “INTERACTIVE PORTFOLIO” and “PRESS ANY BUTTON”. Fade in the sunset and stagger the name, subtitle and prompt. Use warm ivory and apricot pixel lettering, plum shadows, two wisps that fade in with the sky and drift independently of the lettering and a pulsing text prompt with pixel arrows. Keep the landscape artwork unchanged. Keep the starter choice and on-screen Quick Access shortcut removed. On the title and screensaver keep the seated robot’s lap and feet planted. Keep the head and chest still between flower cycles while the eyes blink and look around. Reuse the same original pixel sprite for both hands in every pose. Let the flower drift into the short reach. Every 15–30 seconds, animate it picking a dandelion on the viewer’s right, closing its eyes to blow the seeds away and dropping the stem.
 2. A normal input enters the launcher. Start or Home on the title opens Quick Access directly. Keep selected projects, résumé download, email, all apps and return to title available there.
 3. Dissolve the title into the menu in roughly one second, staggering the icons. A second input can finish the transition. Reserve the landscape for the title and the menu screensaver. After 60 seconds idle on the menu, wake on input without launching an app or losing selection.
 4. Give the menu a quiet indigo gradient (#211D3B to #121125), subtle pixel texture and particles. Use #302B52 for active surfaces, mint #78FFD2 and warm white #F4F1FF for contrast. Keep the sliding four-corner cursor, gently dimmed inactive items, short contextual captions and distinct animated icons (folder, keyboard, record, controller, robot and envelope).
@@ -44,6 +53,6 @@ Pocketwave is Cristian Jeffries’ interactive portfolio. Preserve the feeling o
 
 ## Checks before shipping
 
-- Run `node --check` on each changed script. Serve the root locally and inspect the console and asset requests. Check desktop, laptop, phone portrait, short phone landscape, browser zoom and reduced motion.
+- Run `node --check` on each changed script. For robot changes run `node --test tests/robot.test.js` to compare against the approved sprite and check both hands and feet through the loop. Keep the reference unchanged unless Cristian approves a redesign. Serve the root locally and inspect the console and asset requests. Check desktop, laptop, phone portrait, short phone landscape, browser zoom and reduced motion.
 - Try boot, skip, Quick Access, all six apps, list to detail and back, rapid shoulder changes and waking the idle menu. Check pointer, touch, keyboard and gamepad when available. Verify no stuck button states or clipped content.
 - Play and edit a pattern, change voice and filter, clear, reset, switch sections and hide the tab. Confirm silence on exit. Check external demos, Spotify, email destination and résumé download. After publishing, verify the live Pages URL and any changed assets.

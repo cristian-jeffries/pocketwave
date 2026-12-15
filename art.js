@@ -1,4 +1,4 @@
-function paint(c,kind,t=0,scroll=0,look=0){
+function paint(c,kind,t=0,flowerTime=-1){
 const hero=kind==='hero',W=c.width=hero?540:192,H=c.height=hero?232:108,g=c.getContext('2d')
 let seed=45,R=()=> (seed=seed*16807%2147483647)/2147483647
 function box(x,y,w,h,a){g.fillStyle=a;g.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
@@ -12,8 +12,8 @@ if(hero||kind==='rpg'||kind==='fish'){
 grad('#191841','#59448e','#d57296','#ffa16e','#ffe595','#bd7192','#473076')
 let sun=hero?388:110,level=hero?148:68
 for(let i=0;i<W*.42;i++){let x=R()*W,y=R()*H*.4;if(R()<.1)spark(x,y,cream);else box(x,y,1,1,'#ffdfe5aa')}
-for(let i=0;i<42;i++){let x=R()*W,y=(.18+R()*.39)*H;for(let j=0;j<6;j++)box((x+R()*32+t*.85+W*2+look*2)% (W+60)-60,y+R()*4,R()*33+2,1+R()*1.3,'#ffb1b431')}
-let rad=hero?30:15;dot(sun,level-rad-12+scroll*10,rad,'#fff3b2')
+for(let i=0;i<42;i++){let x=R()*W,y=(.18+R()*.39)*H;for(let j=0;j<6;j++)box((x+R()*32+t*.85+W*2)% (W+60)-60,y+R()*4,R()*33+2,1+R()*1.3,'#ffb1b431')}
+let rad=hero?30:15;dot(sun,level-rad-12,rad,'#fff3b2')
 for(let j=0;j<4;j++)box(sun-rad,level-14-j*4,rad*2,j<2?2:1,'#ffab80')
 for(let i=0;i<3;i++){
 let a=['#ad597e','#66457c','#392f62'][i],v=0
@@ -31,7 +31,7 @@ for(let x=0;x<W;x++){let y=Math.min(236,201+(432-x)*.61,195+4*Math.sin(x*.055)+M
 for(let [x,y,h] of [[525,202,151],[497,200,102],[481,200,64],[274,208,55],[293,214,34],[249,190,110]])pine(x,y,h,ink)
 for(let i=0;i<55;i++){let x=453+R()*87,y=188+R()*32;box(x,y,1,6,'#372859');if(R()<.6)box(x,y,2,2,R()<.4?'#ffc178':'#ed769f')}
 for(let i=0;i<18;i++){let a=i*42.1;spark(388+Math.sin(a)*31+Math.sin(t*.44+i)*5,162+18*Math.cos(a+t*.27), 'rgba(255,239,145,'+(.35+.35*Math.sin(t*1.4+i))+')')}
-sprite(412,144+Math.round(Math.sin(t*2)),'......kkk.......... /.....kmkk.......... /......kk........... /.......k........... /....kkkkkkkkkkk.... /...kbbbbbbbbbbbk... /..kbkkkkkkkkkkkbk.. /.kbkwwwwwwwwwwwkbk. /.kbkwcccccccccckbk. /kkbkwcddddddddckbkk/kmkkwcddddddddckkmk/kmkkwcdmdddmddckkmk/kmkkwcdmdddmddckkmk/kbkkwcddddddddckkbk/.kkkwcccccccccskkk. /...kwwwwsssssssk... /....kkkkkkkkkkk.... /.....kwwwwsssk..... /....kwkwcccsskk.... /....kwkwcmcsskwk... /....kskwcccssksk... /..kkkkksssssskkk... /.kwwskwwskbbbk..... /.kssskssskbbbk..... /.kkkkkkkkkkkkk.....',{k:'#11132e',w:'#ffe4b4',c:'#d7c4d7',s:'#8676ac',d:'#202042',b:'#524984',m:t%5.2>5?"#202042":mint},2)
+drawRobot(t,flowerTime,{box,dot,sprite,mint})
 }else if(kind==='rpg'){for(let j=0;j<5;j++){let x=60+j*9,y=[39,47,27,42,36][j];box(x,y,8,67-y,ink);for(let a=0;a<10;a++)box(x+a*.44,y-10+a,a*.85,1,ink);box(x+4,y+4,1,3,Math.sin(t*2+j)>0?cream:"#ff995c");box(x+4,y+10,1,3,cream)}for(let x=0;x<192;x++)box(x,65+Math.abs(x-82)*.35+R()*3,1,65,ink)}
 else{box(70,80,42,4,ink);box(74,84,33,3,ink);dot(88,68,4,ink);box(85,72,7,9,ink);for(let j=0;j<36;j++)box(89+j,76-j*.7,2,1,ink);box(125,51,1,38,cream);for(let k=0;k<3;k++){let w=(t*5+k*5)%15;box(125-w,88+w*.38,w*2,1,"#ffdca89a")}}
 }else if(kind==='pool'){
@@ -51,4 +51,67 @@ box(95+Math.sin(t)*19,54-(t*56)%55,2,7,mint);sprite(80+Math.sin(t)*19,54,'.....a
 }else{
 grad('#302770','#7571cf');box(24,16,144,76,ink);box(28,20,136,68,'#eceaff');box(28,20,25,68,'#373453');for(let i=0;i<6;i++){box(59,30+i*9,100,1,'#c7c4e1');box(64+R()*48,32+i*9,20+R()*26,6,[mint,'#ff9568','#8379f2'][i%3])}box(96+32*Math.sin(t),23,1,62,'#eb4a61')
 }
+}
+
+// Seconds since the sprout appeared. Negative time is the resting pose.
+function drawRobot(t,time,{box,dot,sprite,mint}){
+ const colors={k:'#11132e',w:'#ffe4b4',c:'#d7c4d7',s:'#8676ac',d:'#202042',b:'#524984',m:mint}
+ function ease(start,end){
+  const u=Math.max(0,Math.min(1,(time-start)/(end-start)))
+  return u*u*(3-2*u)
+ }
+ function line(x,y,X,Y,width,color){
+  const n=Math.max(1,Math.abs(X-x),Math.abs(Y-y))
+  for(let i=0;i<=n;i++)box(Math.round(x+(X-x)*i/n),Math.round(y+(Y-y)*i/n),width,width,color)
+ }
+ const grow=ease(0,1.8),notice=ease(1.3,2)-ease(8,9)
+ const reach=ease(2.1,2.9)-ease(7.2,8.1),lift=ease(3.8,4.7)-ease(6.4,7.2)
+ const blow=ease(5,5.45)-ease(5.9,6.4),watch=ease(5.9,6.8)-ease(8,9)
+ sprite(414,186,'.kkkkkssssssk/kwwskwwskbbbk/kssskssskbbbk/kkkkkkkkkkkkk',colors,2)
+ sprite(422,178,'kwwwwsssk/.kwcccssk/.kwcmcssk/.kwcccssk',colors,2)
+ // Both hands use the original three-by-three sprite, including during the reach.
+ const hand='kwk/ksk/kkk'
+ sprite(420,182,hand,colors,2)
+ sprite(420,180,'kwk',colors,2)
+ const handX=438+Math.round(3*reach),handY=182-Math.round(2*reach+3*lift)
+ box(438,180,4,2,colors.k)
+ if(handX>438){
+  box(438,179,handX-438,5,colors.k)
+  box(439,180,handX-439,2,colors.s)
+ }
+ const dx=Math.round(2*notice+2*blow),dy=Math.round(2*(notice-lift-watch)+blow)
+ sprite(412+dx,152+dy,'....kkkkkkkkkkk..../...kbbbbbbbbbbbk.../..kbkkkkkkkkkkkbk../.kbkwwwwwwwwwwwkbk./.kbkwcccccccccckbk./kkbkwcddddddddckbkk/kmkkwcddddddddckkmk/kmkkwcddddddddckkmk/kmkkwcddddddddckkmk/kbkkwcddddddddckkbk/.kkkwcccccccccskkk./...kwwwwsssssssk.../....kkkkkkkkkkk....',colors,2)
+ sprite(412+dx+Math.round(blow*2),144+dy,'......kkk........../.....kmkk........../......kk.........../.......k...........',colors,2)
+ const closed=t%5.2>5||(time>5.25&&time<6)
+ const gaze=Math.round(3*notice+Math.sin(t*.85)*(1-notice))
+ for(const x of [426,434]){
+  const y=166+dy+Math.round(notice-lift-3*watch)
+  if(closed)box(x+dx+gaze-1,y+2,4,1,mint)
+  else box(x+dx+gaze,y,2,4,mint)
+ }
+
+ // Let the flower drift the last few pixels into the waiting hand.
+ const pull=ease(3,3.8),drop=ease(6.8,7.6)
+ const x=Math.round(455-5*pull+14*drop),y=Math.round(196-17*grow-3*pull-8*lift+21*drop)
+ if(grow>0&&drop<1){
+  const baseX=Math.round(455-13*pull+6*drop),baseY=Math.round(196-6*pull-5*lift+8*drop)
+  line(x,y,baseX,baseY,2,'#485547')
+  line(x,y,baseX,baseY,1,'#bed883')
+  dot(x,y,1,'#ffc178')
+ }
+ sprite(handX,handY,hand,colors,2)
+ if(time<.8||time>9)return
+ const bloom=ease(.8,1.9)
+ // Each tuft leaves from its place on the flower and fades on its own arc.
+ for(let i=0;i<10;i++){
+  const angle=i*2.4,radius=(i<4?2:4)*bloom
+  const u=Math.max(0,(time-5.35-i*.055)/(2.2+(i%4)*.3))
+  if(u>=1)continue
+  const wind=1-(1-u)**2
+  const px=(u?450:x)+Math.cos(angle)*radius+(12+i%5*4)*wind+3*Math.sin(7*u+i)*u
+  const py=(u?168:y)+Math.sin(angle)*radius-(16+i*3)*u-6*Math.sin(Math.PI*u)
+  const white='rgba(255,248,213,'+bloom*Math.min(1,(1-u)*2.5)+')'
+  box(px,py,2,2,white)
+  if(u)box(px-1,py+2,1,2,white)
+ }
 }

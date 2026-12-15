@@ -65,7 +65,7 @@ function resetIdle(){
  clearTimeout(idle)
  if(page==='home'&&!still.matches&&!resting&&!document.hidden)idle=setTimeout(()=>{
   if(page!=='home'||crossing||document.hidden)return
-  resting=true;app.hidden=true;sky.hidden=false;$('#rest').hidden=false;draw()
+  resting=true;app.hidden=true;sky.hidden=false;$('#rest').hidden=false;startSunset()
  },60000)
 }
 function wakeMenu(){
@@ -73,6 +73,7 @@ function wakeMenu(){
  resting=false;$('#rest').hidden=true;sky.hidden=true;app.hidden=false;cursorPosition();resetIdle()
 }
 function finishIntro(){
+ if(crossing){$('#launch').hidden=true;$('#launch').inert=false}
  crossing=false;transitionID++;lcd.classList.remove('intro');$('#pixels').hidden=true
 }
 function dissolve(){
@@ -80,7 +81,7 @@ function dissolve(){
  const canvas=$('#pixels'),g=canvas.getContext('2d'),sample=document.createElement('canvas'),sm=sample.getContext('2d')
  crossing=true;let id=++transitionID
  canvas.width=sky.width;canvas.height=sky.height;g.imageSmoothingEnabled=false
- canvas.hidden=false;lcd.classList.add('intro')
+ canvas.hidden=false;$('#launch').inert=true;lcd.classList.add('intro')
  const start=performance.now()
  function step(now){
   if(!crossing||id!==transitionID)return
@@ -105,7 +106,7 @@ function dissolve(){
 function titleScreen(){
  clearScene()
  finishIntro();clearTimeout(idle);quickOrigin=null;menuPos=0;fromDetail=false;aboutLink=false
- page='ready';rows=[];app.hidden=true;view.replaceChildren();sky.hidden=false;$('#launch').hidden=false;draw()
+ page='ready';rows=[];app.hidden=true;view.replaceChildren();sky.hidden=false;$('#launch').hidden=false;startSunset()
 }
 let sceneToken=0
 function clearScene(){
@@ -180,23 +181,70 @@ function confirmSound(){
 }
 
 
-const glyph={C:'0f10101010100f',R:'1e11111e141211',I:'1f04040404041f',S:'0f10100e01011e',T:'1f040404040404',A:'0e11111f111111',N:'11191915131311',J:'0702020202120c',E:'1f10101e10101f',F:'1f10101e101010'}
-const logo=$('#logo').getContext('2d')
-function word(s,y,tint){
- for(let [shift,fill] of [[4,'#17112f'],[2,'#7d4a95'],[0,tint]]){
- logo.fillStyle=fill
- ;[...s].forEach((ch,k)=>glyph[ch].match(/../g).forEach((row,j)=>{for(let i=0;i<5;i++)if(parseInt(row,16)&(16>>i))logo.fillRect(5+k*18+i*3,y+j*3+shift,3,3)}))
- }}
-word('CRISTIAN',2,'#fff6d8');word('JEFFRIES',29,'#7affcc')
-function draw(t=0){
- if(resting||page==='boot'||page==='ready')paint(sky,'hero',t);else if(page==='home')animateIcon(t)
+// Five-bit rows keep the three title elements on the same pixel grid.
+const glyph={
+ A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',E:'1f10101e10101f',
+ F:'1f10101e101010',I:'1f04040404041f',J:'0702020202120c',L:'1010101010101f',
+ N:'11191915131311',O:'0e11111111110e',P:'1e11111e101010',R:'1e11111e141211',
+ S:'0f10100e01011e',T:'1f040404040404',U:'1111111111110e',V:'11111111110a04',
+ Y:'11110a04040404',' ':'00000000000000'
+}
+function letters(ctx,text,x,y,size,advance,weight=0){
+ for(const ch of text){
+  glyph[ch].match(/../g).forEach((row,j)=>{
+   const bits=parseInt(row,16)
+   for(let i=0;i<5;i++)if(bits&(16>>i))ctx.fillRect(x+i*size,y+j*size,size+weight,size)
+  })
+  x+=advance
+ }
+}
+function titleWord(text,y,shades){
+ const ctx=$('#logo').getContext('2d')
+ const face=ctx.createLinearGradient(0,y,0,y+21)
+ shades.forEach((color,i)=>{
+  face.addColorStop(i/shades.length,color)
+  face.addColorStop((i+1)/shades.length,color)
+ })
+ for(const [offset,tint] of [[5,'#211635'],[3,'#69375d'],[2,'#b66164'],[0,face]]){
+  ctx.fillStyle=tint
+  letters(ctx,text,2,y+offset,3,19,1)
+ }
+}
+function titleCaption(selector,advance){
+ const canvas=$(selector),text=canvas.textContent
+ canvas.width=(text.length-1)*advance+5
+ canvas.height=8
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#241632'
+ letters(ctx,text,0,1,1,advance)
+ ctx.fillStyle='#fff0cd'
+ letters(ctx,text,0,0,1,advance)
+}
+titleWord('CRISTIAN',0,['#fffde9','#fff4da','#fff4da','#ffeacb','#ffdfb5'])
+titleWord('JEFFRIES',29,['#fff0ac','#ffda89','#ffc477','#ffae70','#ff996e'])
+titleCaption('#subtitle',7)
+titleCaption('#prompt',7)
+let flowerStart=Infinity,nextFlower=Infinity
+function startSunset(){
+ flowerStart=Infinity
+ nextFlower=performance.now()/1000+3
+ draw()
+}
+function draw(t=performance.now()/1000){
+ if(resting||page==='boot'||page==='ready'){
+  if(t>=nextFlower){
+   flowerStart=t
+   nextFlower=t+15+Math.random()*15
+  }
+  paint(sky,'hero',still.matches?0:t,still.matches||page==='boot'?-1:t-flowerStart)
+ }else if(page==='home')animateIcon(t)
  const pic=view.querySelector('canvas[data-art]')
  if(pic)paint(pic,pic.dataset.art,t)
 }
 function frame(t){if(!document.hidden&&t-lastTime>90){draw(t/1000);lastTime=t}if(!still.matches)requestAnimationFrame(frame)}
-still.onchange=()=>{finishIntro();wakeMenu();resetIdle();if(!still.matches)requestAnimationFrame(frame)}
+still.onchange=()=>{finishIntro();wakeMenu();resetIdle();if(still.matches)draw();else requestAnimationFrame(frame)}
 frame(0);draw()
-function ready(){if(page!=='boot')return;page='ready';$('#boot').hidden=true;$('#title').hidden=false;$('#quick').hidden=false}
+function ready(){if(page!=='boot')return;page='ready';$('#boot').hidden=true;$('#title').hidden=false;startSunset()}
 setTimeout(ready,1100)
 function focusOn(i){
  const items=rows.flat()
@@ -235,7 +283,7 @@ function change(next,start=null){
  sky.hidden=true
  if(page==='studio'&&next!=='studio')stopBeat()
  page=next;rows=[];index=0
- $('#launch').hidden=true;app.hidden=false;app.className=next;view.hidden=next==='studio';studio.hidden=!view.hidden
+ app.hidden=false;app.className=next;view.hidden=next==='studio';studio.hidden=!view.hidden
  view.replaceChildren();view.scrollTop=0;studio.scrollTop=0
  $('#path').textContent=({home:'CRISTIAN JEFFRIES',games:'‹ GAMES',quick:'‹ QUICK ACCESS',work:'‹ PROJECTS',detail:'‹ PROJECTS / '+(project+1)+' OF '+catalog.length,studio:'‹ STEP SYNTH',about:'‹ ABOUT ME',music:'‹ MUSIC',contact:'‹ CONTACT'})[next]
  $('#help').textContent=next==='studio'?'Start · Play/stop':next==='work'?'◀ ▶ Browse':'D-pad · Move'
@@ -279,6 +327,8 @@ function change(next,start=null){
  }
  if(['detail','music','about','contact'].includes(page)&&start===null)view.scrollTop=0
  enterScene(prev,next,oldBounds)
+ // Keep the title mounted through its exit so its entrance cannot restart.
+ if(!crossing)$('#launch').hidden=true
  draw()
 }
 function preview(){project=index;let p=catalog[index];$('.copy canvas').dataset.art=p[0];$('#kit').textContent=p[3];$('#brief').textContent=p[4];draw()}
@@ -365,8 +415,6 @@ function controller(){
  held=current;requestAnimationFrame(controller)
 }
 window.addEventListener('gamepadconnected',controller)
-
-$('#quick').onclick=quickMenu
 
 $('#rest').onclick=wakeMenu
 $('#pixels').onclick=finishIntro
