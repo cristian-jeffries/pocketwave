@@ -72,16 +72,62 @@ function animateIcon(t){
  if(index===4){if(t%2.7<.23)sq(8,11,15,4,dark);sq(15,2,3,3,Math.sin(phase)>0?white:mint)}
  if(index===5){const h=2+Math.round(2*Math.sin(phase));sq(14,2,4,h,'#ff94aa');sq(13,1,2,2,'#ff94aa');sq(17,1,2,2,'#ff94aa')}
 }
+const resumePrompt=$('#rest')
+let waking=false
+const idleFades=[]
+function fadeIdle(layer,from,to,duration,delay=0){
+ const animation=layer.animate([{opacity:from},{opacity:to}],{duration,delay,easing:'ease-in-out',fill:'both'})
+ idleFades.push(animation)
+ return animation
+}
+function cancelIdleFades(){
+ for(const animation of idleFades){
+  animation.onfinish=null
+  animation.cancel()
+ }
+ idleFades.length=0
+}
 function resetIdle(){
  clearTimeout(idle)
  if(page==='home'&&!still.matches&&!resting&&!document.hidden)idle=setTimeout(()=>{
   if(page!=='home'||crossing||document.hidden)return
-  resting=true;app.hidden=true;sky.hidden=false;$('#rest').hidden=false;startSunset()
+  resting=true
+  app.inert=true
+  sky.hidden=false
+  resumePrompt.hidden=false
+  startSunset()
+  fadeIdle(app,1,0,1250).onfinish=()=>{app.hidden=true}
+  fadeIdle(resumePrompt,0,1,450,800)
  },60000)
+}
+function finishWake(){
+ if(!resting)return
+ cancelIdleFades()
+ resting=false
+ waking=false
+ resumePrompt.hidden=true
+ sky.hidden=true
+ app.hidden=false
+ app.inert=false
+ resetIdle()
 }
 function wakeMenu(){
  if(!resting)return
- resting=false;$('#rest').hidden=true;sky.hidden=true;app.hidden=false;cursorPosition();resetIdle()
+ if(waking||still.matches)return finishWake()
+ waking=true
+ // Reverse a partial fade from the current frame without flashing the full sunset.
+ const menuOpacity=app.hidden?0:Number(getComputedStyle(app).opacity)
+ const promptOpacity=getComputedStyle(resumePrompt).opacity
+ cancelIdleFades()
+ app.hidden=false
+ fadeIdle(resumePrompt,promptOpacity,0,100)
+ const menu=fadeIdle(app,menuOpacity,1,300,50)
+ if(menuOpacity>0){
+  menu.onfinish=finishWake
+  return
+ }
+ rows.flat().forEach((tile,i)=>fadeIdle(tile,0,1,175,150+i*25))
+ fadeIdle($('#cursor'),0,1,200,300).onfinish=finishWake
 }
 function finishIntro(){
  if(crossing){$('#launch').hidden=true;$('#launch').inert=false}
@@ -253,7 +299,7 @@ function draw(t=performance.now()/1000){
  if(pic)paint(pic,pic.dataset.art,t)
 }
 function frame(t){if(!document.hidden&&t-lastTime>90){draw(t/1000);lastTime=t}if(!still.matches)requestAnimationFrame(frame)}
-still.onchange=()=>{finishIntro();wakeMenu();resetIdle();if(still.matches)draw();else requestAnimationFrame(frame)}
+still.onchange=()=>{finishIntro();finishWake();resetIdle();if(still.matches)draw();else requestAnimationFrame(frame)}
 frame(0);draw()
 function ready(){if(page!=='boot')return;page='ready';$('#boot').hidden=true;$('#title').hidden=false;startSunset()}
 setTimeout(ready,1100)
@@ -427,7 +473,7 @@ function controller(){
 }
 window.addEventListener('gamepadconnected',controller)
 
-$('#rest').onclick=wakeMenu
+resumePrompt.onclick=wakeMenu
 $('#pixels').onclick=finishIntro
 document.addEventListener('pointermove',()=>{if(page==='home'&&!resting)resetIdle()},{passive:true})
 document.addEventListener('visibilitychange',resetIdle)

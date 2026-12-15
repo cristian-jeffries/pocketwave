@@ -25,6 +25,8 @@ Click or tap the screen and hardware controls, use a keyboard, or connect a stan
 | Home | Home | Return to the menu, or open Quick Access from the title |
 | Start | S | Toggle Quick Access or play and stop Sound Lab |
 
+After a minute on the menu, the sunset screensaver fades in. Press a button or tap the screen to return to your selected app tile. A second press during the fade skips the animation. The screensaver stays off when reduced motion is enabled.
+
 ## Run locally
 
 From the repository root, run the following command with Python 3 installed.
