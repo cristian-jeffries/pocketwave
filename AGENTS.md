@@ -11,12 +11,13 @@ Pocketwave is Cristian Jeffries’ interactive portfolio. Preserve the feeling o
 
 ## Patch notes and releases
 
-- Every push to `main` gets exactly one new patch entry, including tiny fixes, tests and documentation changes. Include it in the same push. Do not publish a separate follow-up commit just for the notes.
+- Use an up-to-date pull request for every change to `main`. Direct pushes are blocked. Every merge gets exactly one new patch entry, including tiny fixes, tests and documentation changes. Include it in the same push. Do not publish a separate follow-up commit just for the notes.
 - Before merging, fetch `origin/main` and tags, read recent entries in `CHANGELOG.md` and check GitHub Releases. Compare the full proposed change against the last published version. Resolve gaps or conflicting numbers and omit changes already covered or reverted.
 - Start at `1.0.0`. Increment the patch for small changes and fixes, the minor for new features or substantial improvements, and the major for fundamental redesigns. Reset all lower numbers to zero. Use the largest applicable bump once per push.
 - Prepend the entry below the project heading in `CHANGELOG.md`. Follow the first entry’s format exactly. Use `## Patch X.Y.Z — Month D, YYYY` with the Phoenix release date, a blank line, one short paragraph of one to three sentences, a blank line and a short hyphen list. Leave earlier entries intact.
 - Write for visitors in plain language. Use one change per bullet, sentence case and a final period. Start with Added, Updated, Improved, Fixed or Removed. Include only changes shipping in this release.
-- After pushing, tag the exact published `main` commit as `vX.Y.Z`. Publish a GitHub Release titled `Patch X.Y.Z — Month D, YYYY` with the paragraph and bullets copied verbatim from the newest entry. Verify the tag, release text and live Pages deployment. If publication is interrupted, finish that release before incrementing again.
+- Run `node .github/patch-notes.js origin/main` and `node --test tests/*.test.js` before merging. Wait for the required “Validate patch notes” check. Keep that check name stable in the workflow and the GitHub ruleset.
+- GitHub Actions creates the `vX.Y.Z` tag and GitHub Release from the new entry at the merged commit. Verify the tag, release text and live Pages deployment. If publication fails, inspect the run and retry the failed job before the next merge. Do not create duplicate releases.
 
 ## Physical design
 

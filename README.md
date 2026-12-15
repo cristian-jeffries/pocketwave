@@ -48,3 +48,15 @@ Open [localhost:8000](http://localhost:8000/). The site uses plain HTML, CSS, Ca
 | `Cristian_Jeffries_Resume.pdf` | Public résumé |
 
 GitHub Pages serves the root of `main` under `/pocketwave/`. Keep local asset paths relative. See [AGENTS.md](AGENTS.md) for the design decisions and checks to run before publishing.
+
+## Publishing an update
+
+Open a pull request against `main` and prepend one entry to [CHANGELOG.md](CHANGELOG.md). Follow the [patch notes rules](AGENTS.md#patch-notes-and-releases) even for small fixes. To check locally with Node.js, run the following after fetching the latest base branch.
+
+```sh
+git fetch origin main
+node .github/patch-notes.js origin/main
+node --test tests/*.test.js
+```
+
+GitHub requires **Validate patch notes** to pass before merging. After the merge, Actions publishes the same notes as a [GitHub Release](https://github.com/cristian-jeffries/pocketwave/releases). GitHub Pages deploys the site separately.
