@@ -6,7 +6,7 @@ Pocketwave is Cristian Jeffries’ interactive portfolio. Preserve the feeling o
 
 - Edit this checkout in place. GitHub is the source of truth. Earlier standalone HTML exports are historical drafts. Avoid numbered copies, generated bundles and unrelated workspace files.
 - Keep the static site runnable without a package manager. Load classic scripts in order — `art.js`, `main.js`, `synth.js`, `game.js`. They share globals. See README.md for the file map and local server command.
-- Check Git status first and preserve unrelated edits. Prefer a short branch for visual experiments. Preview locally, review the diff and publish when requested. Changes on `main` deploy from the root to https://cristian-jeffries.github.io/pocketwave/. Use case-sensitive relative URLs throughout.
+- Check Git status first and preserve unrelated edits. Prefer a short branch for visual experiments. Preview locally, review the diff and publish when requested. The release workflow deploys `main` through GitHub Actions to https://cristian-jeffries.github.io/pocketwave/. Use case-sensitive relative URLs throughout. Keep source URLs unversioned. Update the public file list in `.github/prepare-pages.js` and its tests when adding assets. Verify the deployed URLs include the release version.
 - Keep these decisions current when Cristian changes direction. Update the README when controls or setup change. Keep private notes, credentials and unapproved work out of this public repo.
 
 ## Patch notes and releases

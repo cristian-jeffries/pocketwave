@@ -26,7 +26,32 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           RELEASE_TIME: ${{ github.event.head_commit.timestamp }}
         run: node .github/patch-notes.js "$BASE"
-      - run: node --test tests/patch-notes.test.js
+      - run: node --test tests/*.test.js
+      - name: Prepare versioned site
+        env:
+          TAG: ${{ steps.notes.outputs.tag }}
+        run: node .github/prepare-pages.js "$TAG" "$RUNNER_TEMP/site"
+      - name: Upload site
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Deploy Pocketwave
+    if: github.event_name == 'push'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
 
   publish:
     name: Publish GitHub Release

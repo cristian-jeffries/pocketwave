@@ -47,7 +47,7 @@ Open [localhost:8000](http://localhost:8000/). The site uses plain HTML, CSS, Ca
 | `game.js` | Menus, app screens, navigation, input and transitions |
 | `Cristian_Jeffries_Resume.pdf` | Public résumé |
 
-GitHub Pages serves the root of `main` under `/pocketwave/`. Keep local asset paths relative. See [AGENTS.md](AGENTS.md) for the design decisions and checks to run before publishing.
+GitHub Actions publishes the site from `main` under `/pocketwave/`. Keep local asset paths relative. See [AGENTS.md](AGENTS.md) for the design decisions and checks to run before publishing.
 
 ## Publishing an update
 
@@ -59,4 +59,4 @@ node .github/patch-notes.js origin/main
 node --test tests/*.test.js
 ```
 
-GitHub requires **Validate patch notes** to pass before merging. After the merge, Actions publishes the same notes as a [GitHub Release](https://github.com/cristian-jeffries/pocketwave/releases). GitHub Pages deploys the site separately.
+GitHub requires **Validate patch notes** to pass before merging. After the merge, Actions publishes the same notes as a [GitHub Release](https://github.com/cristian-jeffries/pocketwave/releases). The same workflow deploys a temporary copy to GitHub Pages. It appends the release number to the CSS, script and favicon URLs so browsers fetch fresh assets when they load the updated homepage. The homepage itself can remain cached briefly. Keep new public files in the copy list in `.github/prepare-pages.js` and update `tests/pages.test.js` for new asset references.
