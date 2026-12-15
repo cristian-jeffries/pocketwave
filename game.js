@@ -40,12 +40,23 @@ const lcd=$('#lcd'),view=$('#view'),studio=$('#studio'),app=$('#app'),sky=$('#sk
 let page='boot',index=0,rows=[],menuPos=0,project=0,lastTime=0,still=matchMedia('(prefers-reduced-motion: reduce)')
 const captions=['Browse six projects','Make a 16-step loop','Listen to original tracks','Explore game prototypes','Meet Cristian','Email or get my résumé']
 let crossing=false,resting=false,idle,transitionID=0,oldIcon=-1
+let cursorSlide
 function cursorPosition(){
- if(page!=='home')return
- const b=rows.flat()[index],c=$('#cursor')
- if(!b||!c)return
- c.style.width=b.offsetWidth+'px';c.style.height=b.offsetHeight+'px'
- c.style.transform='translate('+b.offsetLeft+'px,'+b.offsetTop+'px)'
+ const c=$('#cursor')
+ if(!c||page!=='home')return
+ const before=c.style.length&&!still.matches?c.getBoundingClientRect():null
+ cursorSlide?.cancel()
+ // Grid lines follow resizing automatically, including an orientation change.
+ function cell(cols){
+  return (Math.floor(index/cols)+1)+' / '+(index%cols+1)+' / span 1 / span 1'
+ }
+ c.style.setProperty('--wide-cell',cell(3))
+ c.style.setProperty('--tall-cell',cell(2))
+ if(!before)return
+ const after=c.getBoundingClientRect()
+ const x=before.left-after.left,y=before.top-after.top
+ if(x||y)cursorSlide=c.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'none'}],
+   {duration:140,easing:'cubic-bezier(.22,.72,.25,1)'})
 }
 function animateIcon(t){
  let c=rows.flat()[index]?.firstChild
@@ -150,7 +161,7 @@ function enterScene(prev,next,oldBounds){
  if(still.matches)return
  if(prev==='ready'&&next==='home'){dissolve();return}
  const timing={duration:190,easing:'cubic-bezier(.2,.8,.24,1)'}
- if(next==='quick'){app.animate([{opacity:.4,transform:'translateY(10%)'},{opacity:1,transform:'none'}],timing);return}
+ if(next==='quick'||prev==='quick'){app.animate([{opacity:.4,transform:'translateY(10%)'},{opacity:1,transform:'none'}],timing);return}
  if(next==='home'&&prev!=='home'){
   const tile=rows.flat()[index]
   pixelReveal(tile.getBoundingClientRect(),true)
@@ -359,7 +370,7 @@ function move(key){
 $('#tone').onclick=()=>{let f=$('#filter');f.value=({65:90,90:100,100:10,10:35,35:65})[f.value]||65;f.oninput();$('#tone').textContent='Filter '+f.value+'%'}
 $('#reset').addEventListener('click',()=>$('#tone').textContent='Filter 65%')
 
-$('#path').onclick=()=>page==='home'?quickMenu():back
+$('#path').onclick=()=>page==='home'?quickMenu():back()
 $('#title').onclick=()=>control('a')
 function control(k){
  if(resting){wakeMenu();return}
@@ -420,4 +431,3 @@ $('#rest').onclick=wakeMenu
 $('#pixels').onclick=finishIntro
 document.addEventListener('pointermove',()=>{if(page==='home'&&!resting)resetIdle()},{passive:true})
 document.addEventListener('visibilitychange',resetIdle)
-window.addEventListener('resize',cursorPosition)

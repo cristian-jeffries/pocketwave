@@ -1,5 +1,17 @@
 # Pocketwave CJ-01
 
+## Patch 1.0.3 — December 15, 2026
+
+Pocketwave now keeps its proportions as you resize the window or rotate your phone. The controls and menu icons scale with the handheld, and the selection stays with your app.
+
+- Updated the portrait layout to a fixed 1:1.5 ratio and kept landscape at 1.98:1.
+- Fixed the menu cursor lag when resizing the window.
+- Added a subtle plus-shaped recess behind the D-pad in both layouts.
+- Fixed D-pad arrows appearing as emoji on some phones.
+- Updated the D-pad so only the pressed arrow lights up in mint.
+- Updated Quick Access to use the same slide and fade when opening and closing.
+- Fixed the on-screen Back button so it returns to the previous screen.
+
 ## Patch 1.0.2 — December 15, 2026
 
 When you open an updated homepage, your browser now requests the styles, scripts and icon for that release. This helps prevent an older design from appearing alongside newer features.
