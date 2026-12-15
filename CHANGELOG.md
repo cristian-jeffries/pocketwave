@@ -1,5 +1,13 @@
 # Pocketwave CJ-01
 
+## Patch 1.0.1 — December 15, 2026
+
+Every Pocketwave update now needs patch notes before it can go live. GitHub publishes those same notes when the update lands.
+
+- Added a required check for missing notes, incorrect versions, dates and formatting.
+- Added checks for repeated bullets and changes to earlier entries.
+- Added automatic GitHub Releases for updates to the main branch.
+
 ## Patch 1.0.0 — December 15, 2026
 
 The title screen now fades into a warmer sunset. Stick around for a few seconds and you’ll see the robot spot a dandelion, pick it and blow the seeds across the sky.

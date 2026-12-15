@@ -1,0 +1,27 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const validate = require('../.github/patch-notes')
+const heading = '# Pocketwave CJ-01\n\n'
+const old = '## Patch 1.2.3 — December 14, 2026\n\nThe sky changed.\n\n- Updated the sky.\n'
+const body = 'The title fades in.\n\n- Added a fade.'
+const entry = '## Patch 1.2.4 — December 15, 2026\n\n'+body
+const check = (text,history=old) => validate(heading+old, heading+text+'\n\n'+history,
+  new Date('2026-12-16T02:00:00Z'))
+
+test('accepts one increment, uses Phoenix time and returns matching release text',()=>{
+  assert.deepEqual(check(entry), {tag:'v1.2.4',title:'Patch 1.2.4 — December 15, 2026',body})
+  for(const next of ['1.3.0','2.0.0']) assert.equal(check(entry.replace('1.2.4',next)).tag,'v'+next)
+})
+test('rejects missing notes, rewritten history and multiple new entries',()=>{
+  assert.throws(()=>validate(heading+old,heading+old),/Missing/)
+  assert.throws(()=>check(entry,old.replace('sky','sun')),/unchanged/)
+  assert.throws(()=>check(entry+'\n\n'+entry),/exactly one/)
+})
+test('rejects skipped or repeated versions, invalid dates and malformed notes',()=>{
+  for(const next of ['1.2.3','1.2.5','1.3.1','2.1.0']) assert.throws(()=>check(entry.replace('1.2.4',next)),/next version/)
+  assert.throws(()=>check(entry.replace('15,','16,')),/Phoenix/)
+  assert.throws(()=>check(entry.replace('The title fades in.', 'A. B. C. D.')),/paragraph/)
+  assert.throws(()=>check(entry.replace('Added','Changed')),/bullet/)
+  assert.throws(()=>check(entry+'\n- Added a fade.'),/Repeated/)
+  assert.throws(()=>check(entry+'\n- Updated the sky.'),/Repeated/)
+})
