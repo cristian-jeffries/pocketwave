@@ -48,3 +48,16 @@ test('requires nonempty approved categories in order and rejects repeats across 
   assert.throws(()=>check(entry+'\n\n### Audio'),/category/)
   assert.throws(()=>check(entry+'\n\n### Audio\n\n- Added a fade.'),/Repeated/)
 })
+
+test('every archived release uses the current title and category format',()=>{
+  const notes = require('node:fs').readFileSync(require.resolve('../CHANGELOG.md'),'utf8')
+  const entries = notes.slice(heading.length).trimEnd().split(/\n\n(?=## Patch )/)
+  // A predecessor for the initial 1.0.0 release lets us check it the same way.
+  let history = '## Patch 0.0.0 — December 14, 2026\n'
+  for(const patch of entries.reverse()){
+    const published = patch.split('\n')[0].split(' — ').at(-1)
+    const updated = patch+'\n\n'+history
+    validate(heading+history,heading+updated,new Date(published+' 12:00:00 GMT-0700'))
+    history = updated
+  }
+})

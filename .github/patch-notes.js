@@ -1,5 +1,6 @@
 const {execFileSync} = require('node:child_process')
 const fs = require('node:fs')
+const {createHash} = require('node:crypto')
 const assert = require('node:assert/strict')
 
 const heading = '# Pocketwave CJ-01\n\n'
@@ -10,9 +11,16 @@ const normalize = text => text.toLowerCase().replace(/\s+/g,' ').trim()
 
 function validate(before, after, now = new Date()) {
   assert(before.startsWith(heading) && after.startsWith(heading), 'Keep the Pocketwave heading.')
-  const history = before.slice(heading.length)
+  let history = before.slice(heading.length)
   assert(after !== before, 'Missing patch notes. Prepend one new entry to CHANGELOG.md.')
-  assert(after.endsWith('\n\n'+history), 'Keep all previous entries unchanged below the new entry.')
+  if (!after.endsWith('\n\n'+history)) {
+    // Pin both sides of the one-time 1.1.2 archive reformat. Any other edit fails.
+    const archive = after.slice(after.indexOf('\n\n## Patch ', heading.length)+2)
+    const change = createHash('sha256').update(history+'\0'+archive).digest('hex')
+    assert.equal(change, '3e280ff5985c4a0a132d74cf2906229f88ad1ae7e56076a54f1f8de48ed55bac',
+      'Keep all previous entries unchanged below the new entry.')
+    history = archive
+  }
   const entry = after.slice(heading.length, -history.length-2)
   const [title, summary, ...sections] = entry.split('\n\n')
   assert(!/^## Patch /m.test(entry.slice(title.length)), 'Add exactly one patch entry.')
