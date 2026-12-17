@@ -61,7 +61,7 @@ GitHub Actions publishes the site from `main` under `/pocketwave/`. Keep local a
 
 ## Publishing an update
 
-Open a pull request against `main` and prepend one entry to [CHANGELOG.md](CHANGELOG.md). Follow the [patch notes rules](AGENTS.md#patch-notes-and-releases) even for small fixes. To check locally with Node.js, run the following after fetching the latest base branch.
+Open a pull request against `main` and prepend one entry to [CHANGELOG.md](CHANGELOG.md). Give the patch a short title naming the main change, summarize it and group bullets under the approved headings in the [patch notes rules](AGENTS.md#patch-notes-and-releases). Include only relevant sections, even for small fixes. To check locally with Node.js, run the following after fetching the latest base branch.
 
 ```sh
 git fetch origin main

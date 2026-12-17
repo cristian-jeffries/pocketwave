@@ -4,6 +4,7 @@ const assert = require('node:assert/strict')
 
 const heading = '# Pocketwave CJ-01\n\n'
 const version = /^## Patch (0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*) — (.+)$/
+const categories = ['Interface', 'Controls', 'Design', 'Accessibility', 'Audio', 'Content', 'Performance', 'Maintenance']
 const date = new Intl.DateTimeFormat('en-US', {timeZone:'America/Phoenix', dateStyle:'long'})
 const normalize = text => text.toLowerCase().replace(/\s+/g,' ').trim()
 
@@ -13,26 +14,36 @@ function validate(before, after, now = new Date()) {
   assert(after !== before, 'Missing patch notes. Prepend one new entry to CHANGELOG.md.')
   assert(after.endsWith('\n\n'+history), 'Keep all previous entries unchanged below the new entry.')
   const entry = after.slice(heading.length, -history.length-2)
-  const [title, summary, bullets, ...extra] = entry.split('\n\n')
-  assert(summary && bullets && !extra.length, 'Add exactly one heading, summary paragraph and bullet list separated by blank lines.')
+  const [title, summary, ...sections] = entry.split('\n\n')
+  assert(!/^## Patch /m.test(entry.slice(title.length)), 'Add exactly one patch entry.')
   const current = title.match(version)
   const previous = history.split('\n')[0].match(version)
-  assert(current && previous, 'Use ## Patch X.Y.Z — Month D, YYYY.')
+  assert(current && previous, 'Use ## Patch X.Y.Z — Short title — Month D, YYYY.')
+  const [topic, published, ...extra] = current[4].split(' — ')
+  assert(published && !extra.length && topic.length <= 60 && /^[A-Z0-9].*\S$/.test(topic)
+    && !/[.!?]$/.test(topic), 'Give the main change a short title of up to 60 characters before the date.')
   const [major, minor, patch] = previous.slice(1,4).map(Number)
   const next = current.slice(1,4).join('.')
   const allowed = [`${major}.${minor}.${patch+1}`, `${major}.${minor+1}.0`, `${major+1}.0.0`]
   assert(allowed.includes(next), 'Use the next version: '+allowed.join(', '))
-  assert.equal(current[4], date.format(now), 'Use today’s Phoenix date.')
-  assert(!summary.includes('\n') && !/^[-#]/.test(summary) && /[.!?]$/.test(summary)
+  assert.equal(published, date.format(now), 'Use today’s Phoenix date.')
+  assert(summary && !summary.includes('\n') && !/^[-#]/.test(summary) && /[.!?]$/.test(summary)
     && summary.split(/[.!?]\s+/).length <= 3, 'Write one to three sentences in one paragraph.')
   const seen = new Set(history.split('\n').map(normalize))
-  for (const line of bullets.split('\n')) {
-    assert(/^- (Added|Updated|Improved|Fixed|Removed) \S.*\.$/.test(line),
-      'Start each bullet with "- Added", "- Updated", "- Improved", "- Fixed" or "- Removed" and end with a period.')
-    assert(!seen.has(normalize(line)), 'Repeated patch note: '+line)
-    seen.add(normalize(line))
+  assert(sections.length && sections.length % 2 === 0, 'Pair each category heading with a bullet list.')
+  let last = -1
+  for (let i = 0; i < sections.length; i += 2) {
+    const index = categories.findIndex(name => sections[i] === '### '+name)
+    assert(index > last, 'Use each category once in this order: '+categories.join(', '))
+    last = index
+    for (const line of sections[i+1].split('\n')) {
+      assert(/^- (Added|Updated|Improved|Fixed|Removed) \S.*\.$/.test(line),
+        'Start each bullet with "- Added", "- Updated", "- Improved", "- Fixed" or "- Removed" and end with a period.')
+      assert(!seen.has(normalize(line)), 'Repeated patch note: '+line)
+      seen.add(normalize(line))
+    }
   }
-  return {tag:'v'+next, title:title.slice(3), body:summary+'\n\n'+bullets}
+  return {tag:'v'+next, title:title.slice(3), body:[summary,...sections].join('\n\n')}
 }
 
 module.exports = validate
