@@ -1,5 +1,18 @@
 # Pocketwave CJ-01
 
+## Patch 1.1.0 — December 17, 2026
+
+Flip the switch beside the blinking red light to start Pocketwave. You can now layer music in Sound Lab and play two games from the portfolio.
+
+- Added a side power switch and a fading afterimage when you switch off.
+- Added a water-filled PW logo and a CJ Studios animation with a shooting star.
+- Updated the sunset title screen with a simpler prompt that flashes when you press a button.
+- Added up to eight synchronized Sound Lab tracks with separate patterns, voices and filters.
+- Added a mixer with volume, mute, solo, duplicate and delete controls.
+- Updated L/R to highlight apps on the launcher and browse within each section.
+- Updated About with four pages covering my background, experience, education and skills.
+- Added screenshots and Play buttons for Chill Fishing and SpaceDorito in Games and Projects.
+
 ## Patch 1.0.4 — December 15, 2026
 
 After a minute of inactivity, the menu now fades into the sunset. Press a button or tap the screen to pick up where you left off.
