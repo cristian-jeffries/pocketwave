@@ -303,7 +303,18 @@ still.onchange=()=>{
  if(still.matches)draw();else requestAnimationFrame(frame)
 }
 frame(0);draw()
-// The two large initials rest on a row of seven smaller pixel letters.
+// Contact time, travel time, starting offsets and spin for each letter.
+// Center first, then interleave side strikes with the heavier initials.
+const studioSprites=new Map()
+const studioEntries=[
+ [1040,250,-106,-29,-.32], // S
+ [740,295,-128,-72,-.75],  // T
+ [510,280,-82,143,.58],    // U
+ [365,365,18,-238,.45],    // D
+ [630,290,78,-223,-.65],   // I
+ [865,315,64,143,-.55],    // O
+ [1140,225,104,-12,.31]    // S
+]
 function drawStudioLogo(ctx,t){
  const colors=['#ff849b','#ffb060','#ffe581','#7ff5bc','#68dafa','#aaa0ff','#f995da']
  const initials=[
@@ -311,29 +322,43 @@ function drawStudioLogo(ctx,t){
   [0x7f,0x7f,0x06,0x06,0x06,0x66,0x7e,0x3c]
  ]
  ctx.clearRect(0,0,240,320)
- // Constant acceleration on the way down, then two progressively smaller rebounds.
- function drop(age,height,duration){
-  if(age<0)return -height
-  if(age<duration)return height*((age/duration)**2-1)
-  let dt=age-duration
-  for(const restitution of [.26,.09]){
-   const span=2*duration*restitution
-   if(dt<span)return -4*height*restitution**2*(dt/span)*(1-dt/span)
-   dt-=span
+ // Impulse followed by a much weaker recoil. Both decay to exact rest.
+ function kick(age,span=160){
+  if(age<=0||age>=span)return 0
+  const u=age/span
+  return 1.65*Math.sin(2*Math.PI*u)*(1-u)**3
+ }
+ // Keep some launch speed, then accelerate into the strike.
+ function travel(u){
+  return .3*u+.7*u*u
+ }
+ function pose(rows,size,x,y,angle,color,depth){
+  // Rotate a single rasterized letter so adjoining pixels never show seams.
+  let sprite=studioSprites.get(color)
+  if(!sprite){
+   sprite=document.createElement('canvas')
+   const columns=size===10?7:5
+   sprite.width=columns*size
+   sprite.height=rows.length*size+depth
+   block(sprite.getContext('2d'),rows,columns,size,color,depth)
+   studioSprites.set(color,sprite)
   }
-  return 0
+  const cx=sprite.width/2,cy=rows.length*size/2
+  ctx.save()
+  ctx.imageSmoothingEnabled=false
+  ctx.translate(Math.round(x)+cx,Math.round(y)+cy)
+  ctx.rotate(angle)
+  ctx.drawImage(sprite,-cx,-cy)
+  ctx.restore()
  }
- function impact(dt){
-  return dt>=0&&dt<150?Math.sin(Math.PI*dt/150)*(1-dt/150):0
- }
- function block(rows,width,size,x,y,color,depth){
+ function block(ctx,rows,width,size,color,depth){
   // Draw the whole extrusion behind the face so adjacent pixels share an edge.
   const filled=(r,c)=>rows[r]&(1<<(width-c-1))
   for(const face of [false,true]){
    rows.forEach((bits,r)=>{
     for(let c=0;c<width;c++){
      if(!filled(r,c))continue
-     const left=x+c*size,top=y+r*size
+     const left=c*size,top=r*size
      ctx.fillStyle=color
      ctx.fillRect(left,top+(face?0:depth),size,size)
      if(!face){
@@ -352,33 +377,67 @@ function drawStudioLogo(ctx,t){
    })
   }
  }
- function sparks(x,y,age,color){
-  if(age<0||age>280)return
-  const u=age/280
-  for(const d of [-1,1])for(let i=0;i<3;i++){
-   ctx.fillStyle=i===1?'#fff8cf':color
-   const size=Math.ceil((1-u)*(3+i))
-   ctx.fillRect(Math.round(x+d*(28+u*(12+9*i))),Math.round(y-u*(63+18*i)+96*u*u),size,size)
+ function sparks(x,y,age,count){
+  if(age<0||age>=160)return
+  ctx.save()
+  for(let i=0;i<count;i++){
+   const u=age/(115+(i*31)%46)
+   if(u>=1)continue
+   const vx=(i%2?1:-1)*(9+(i*7)%10),vy=13+(i*11)%19
+   ctx.globalAlpha=.74*(1-u)
+   ctx.fillStyle=i%2?'#ffae62':'#fff5ba'
+   ctx.fillRect(Math.round(x+vx*u),Math.round(y-vy*u+22*u*u),1,1)
   }
+  ctx.restore()
  }
- const left=impact(t-1090),right=impact(t-1370)
- // The smaller letters spring back down after supporting the initials.
- const settle=Math.min(1,Math.max(0,(t-1540)/200))
- const gap=4*settle*(2-settle)
- for(let i=0;i<7;i++){
-  const age=t-i*68
+ const cHit=kick(t-940,205),collision=kick(t-1320,195),slam=kick(t-1510,195)
+ // The C initially lands one notch too far right. J drives both left,
+ // then the pair drops the last few pixels onto the base.
+ const slide=Math.max(0,Math.min(1,(t-1320)/82))
+ const offset=13*(1-slide)**2-4*kick(t-1402)
+ const hop=Math.max(0,Math.min(1,(t-1320)/190))
+ const lift=4*(1-hop)+4*hop*(1-hop)*9
+ const seat=4*(1-Math.max(0,Math.min(1,(t-1510)/130)))
+ for(const [i,[hit,duration,dx,dy,spin]] of studioEntries.entries()){
+  const age=t-hit
+  if(age < -duration)continue
+  const u=Math.min(1,1+age/duration)
   const rows=glyph['STUDIOS'[i]].match(/../g).map(hex=>parseInt(hex,16))
-  const compression=7*(i<3?left:i>3?right:(left+right)/2)
-  const y=Math.round(193+drop(age,220,400)+compression+gap/2)
-  block(rows,5,3,50+21*i,y,colors[i],3)
+  const progress=travel(u)
+  // Close the six-pixel gap at contact, then recoil into the final spacing.
+  const contact=Math.sign(3-i)*6*progress*Math.max(0,1-Math.max(0,age)/105)**2
+  let shove=0
+  for(const [j,[when]] of studioEntries.entries()){
+   const distance=Math.abs(i-j)
+   if(when<=hit||distance>2)continue
+   // Only seated neighbors take a hit. One more block feels a faint tap.
+   const impulse=distance===1?7*kick(t-when,120):1.3*kick(t-when-25,100)
+   shove+=Math.sign(i-j)*impulse
+  }
+  // The offset C lands over T/U/D. The final pair straddles the D.
+  const firstHit=kick(t-940,150)*[0,4,7,3,0,0,0][i]
+  const shock=kick(t-1510,165)*[1,6,5,0,5,6,1][i]
+  const x=50+21*i+dx*(1-progress)+contact+shove
+  const y=195+dy*(1-progress)-duration*.22*u*(1-u)
+   +Math.sign(dy)*kick(age,120)*5+shock+firstHit
+  const tilt=Math.abs(shove)>1?shove*.018:0
+  pose(rows,3,x,y,spin*(1-progress)+tilt,colors[i],3)
+  sparks(58+21*i,215,age,2)
  }
  function drawInitial(i){
-  const age=t-(i?910:630),color=i?'#ff9c72':'#65f6cf'
-  const shift=(i?1:-1)*Math.max(0,1-age/460)*21
-  const x=Math.round(47+76*i+shift)
-  const y=Math.round(107+drop(age,200,460)+7*(i?right:left)-gap/2)
-  block(initials[i],7,10,x,y,color,6)
-  sparks(x+35,190,age-460,color)
+  const age=t-(i?1320:940),duration=i?285:365
+  if(age < -duration)return
+  const u=Math.min(1,1+age/duration)
+  const remaining=1-travel(u)
+  const dx=i?137:-150,dy=i?-50:-192
+  const x=47+76*i+offset+dx*remaining+(i?6*collision-6*(1-slide):7*cHit)
+  const y=105+seat-lift+dy*remaining-(i?46:160)*u*(1-u)+6*slam-(i?3*collision:9*cHit)
+  const angle=(i ? .27 : -.44)*remaining+(i ? .05 : -.04)*collision+.06*(i?0:cHit)
+  pose(initials[i],10,x,y,angle,i?'#ff9c72':'#65f6cf',6)
+  if(i){
+   sparks(117+offset,114,age,4)
+   for(const px of [77,163])sparks(px,192,t-1510,3)
+  }else sparks(85,194,age,3)
  }
  // Layer the entire trail between C and J so it disappears under the J.
  drawInitial(0)

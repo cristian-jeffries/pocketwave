@@ -1,5 +1,19 @@
 # Pocketwave CJ-01
 
+## Patch 1.1.1 — CJ Studios intro — December 17, 2026
+
+The CJ Studios letters now fly in from different directions and knock each other into place as Pocketwave starts up.
+
+### Design
+
+- Updated the letters to pick up speed just before impact.
+- Improved the way nearby letters react to a hit so distant letters stay still.
+- Updated the sparks to fade quickly near each impact.
+
+### Maintenance
+
+- Added automatic checks for short patch titles and consistent section headings.
+
 ## Patch 1.1.0 — December 17, 2026
 
 Flip the switch beside the blinking red light to start Pocketwave. You can now layer music in Sound Lab and play two games from the portfolio.
