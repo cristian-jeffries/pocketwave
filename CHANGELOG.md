@@ -1,5 +1,13 @@
 # Pocketwave CJ-01
 
+## Patch 1.1.2 — Patch notes archive — December 17, 2026
+
+You can now scan earlier releases by topic to find changes to Pocketwave.
+
+### Maintenance
+
+- Updated patches 1.0.0 through 1.1.0 with short titles and section headings.
+
 ## Patch 1.1.1 — CJ Studios intro — December 17, 2026
 
 The CJ Studios letters now fly in from different directions and knock each other into place as Pocketwave starts up.
@@ -14,58 +22,93 @@ The CJ Studios letters now fly in from different directions and knock each other
 
 - Added automatic checks for short patch titles and consistent section headings.
 
-## Patch 1.1.0 — December 17, 2026
+## Patch 1.1.0 — Power switch, multitrack Sound Lab and playable games — December 17, 2026
 
 Flip the switch beside the blinking red light to start Pocketwave. You can now layer music in Sound Lab and play two games from the portfolio.
 
+### Controls
+
 - Added a side power switch and a fading afterimage when you switch off.
+- Updated L/R to highlight apps on the launcher and browse within each section.
+
+### Design
+
 - Added a water-filled PW logo and a CJ Studios animation with a shooting star.
 - Updated the sunset title screen with a simpler prompt that flashes when you press a button.
+
+### Audio
+
 - Added up to eight synchronized Sound Lab tracks with separate patterns, voices and filters.
 - Added a mixer with volume, mute, solo, duplicate and delete controls.
-- Updated L/R to highlight apps on the launcher and browse within each section.
+
+### Content
+
 - Updated About with four pages covering my background, experience, education and skills.
 - Added screenshots and Play buttons for Chill Fishing and SpaceDorito in Games and Projects.
 
-## Patch 1.0.4 — December 15, 2026
+## Patch 1.0.4 — Sunset screensaver and wake animation — December 15, 2026
 
 After a minute of inactivity, the menu now fades into the sunset. Press a button or tap the screen to pick up where you left off.
 
-- Added a gentle wake animation that brings back the app icons one by one, followed by the selection corners.
+### Controls
+
 - Added the option to press again to skip the wake animation without opening an app.
+
+### Design
+
+- Added a gentle wake animation that brings back the app icons one by one, followed by the selection corners.
 - Updated the D-pad with a seamless surface and a shallow thumb indent.
 - Improved the portrait screen border with even spacing and corners that match the landscape design.
 
-## Patch 1.0.3 — December 15, 2026
+## Patch 1.0.3 — Consistent layouts across screen sizes — December 15, 2026
 
 Pocketwave now keeps its proportions as you resize the window or rotate your phone. The controls and menu icons scale with the handheld, and the selection stays with your app.
 
+### Interface
+
 - Updated the portrait layout to a fixed 1:1.5 ratio and kept landscape at 1.98:1.
 - Fixed the menu cursor lag when resizing the window.
+- Updated Quick Access to use the same slide and fade when opening and closing.
+
+### Controls
+
+- Fixed the on-screen Back button so it returns to the previous screen.
+
+### Design
+
 - Added a subtle plus-shaped recess behind the D-pad in both layouts.
 - Fixed D-pad arrows appearing as emoji on some phones.
 - Updated the D-pad so only the pressed arrow lights up in mint.
-- Updated Quick Access to use the same slide and fade when opening and closing.
-- Fixed the on-screen Back button so it returns to the previous screen.
 
-## Patch 1.0.2 — December 15, 2026
+## Patch 1.0.2 — Fresh site files with every release — December 15, 2026
 
 When you open an updated homepage, your browser now requests the styles, scripts and icon for that release. This helps prevent an older design from appearing alongside newer features.
+
+### Maintenance
 
 - Added the release number to stylesheet, script and favicon URLs.
 - Added checks for asset versions and script order before publishing.
 
-## Patch 1.0.1 — December 15, 2026
+## Patch 1.0.1 — Automatic patch checks and GitHub releases — December 15, 2026
 
 Every Pocketwave update now needs patch notes before it can go live. GitHub publishes those same notes when the update lands.
+
+### Maintenance
 
 - Added a required check for missing notes, incorrect versions, dates and formatting.
 - Added checks for repeated bullets and changes to earlier entries.
 - Added automatic GitHub Releases for updates to the main branch.
 
-## Patch 1.0.0 — December 15, 2026
+## Patch 1.0.0 — Sunset title screen and dandelion animation — December 15, 2026
 
 The title screen now fades into a warmer sunset. Stick around for a few seconds and you’ll see the robot spot a dandelion, pick it and blow the seeds across the sky.
+
+### Interface
+
+- Removed the on-screen Quick Access shortcut. Start and Home still open it from the title.
+- Fixed a sideways jump and brief flash when entering the menu in portrait mode.
+
+### Design
 
 - Added a staggered entrance for the name, subtitle and “Press Any Button” prompt.
 - Updated the lettering with sunset colors and pixel shadows.
@@ -73,6 +116,7 @@ The title screen now fades into a warmer sunset. Stick around for a few seconds 
 - Added two clouds that drift independently of the title.
 - Added the dandelion animation to the title screen and idle screensaver.
 - Improved the robot’s gaze and reach while keeping its original hands and seated pose.
-- Removed the on-screen Quick Access shortcut. Start and Home still open it from the title.
-- Fixed a sideways jump and brief flash when entering the menu in portrait mode.
+
+### Maintenance
+
 - Added tests to catch changes to the robot’s original artwork and idle pose.
