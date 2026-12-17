@@ -8,7 +8,7 @@ test('every patch changes the local asset URLs and preserves script order',()=>{
   for (const tag of ['v1.0.2','v1.0.3']) {
     const page = versionAssets(html,tag)
     const urls = [...page.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1])
-    assert.deepEqual(urls, ['favicon.svg','console.css','art.js','main.js','synth.js','game.js']
+    assert.deepEqual(urls, ['favicon.svg','console.css','chill-fishing.png','spacedorito.png','art.js','main.js','synth.js','game.js']
       .map(file=>file+'?v='+tag.slice(1)))
     assert.equal(page.replaceAll('?v='+tag.slice(1),''),html)
   }
@@ -17,4 +17,16 @@ test('leaves external URLs alone and rejects missing versions',()=>{
   const external = '<script src="https://example.org/demo.js"></script>'
   assert.equal(versionAssets(external,'v2.0.0'), external)
   assert.throws(()=>versionAssets(html,''), /release tag/)
+})
+test('Pages ships both versioned game thumbnails',t=>{
+  const path = require('node:path')
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'pocketwave-pages-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const output = path.join(root,'site')
+  require('node:child_process').execFileSync(process.execPath,['.github/prepare-pages.js','v1.2.3',output])
+  const page = fs.readFileSync(path.join(output,'index.html'),'utf8')
+  for(const file of ['spacedorito.png','chill-fishing.png']){
+    assert.ok(page.includes('src="'+file+'?v=1.2.3"'))
+    assert.deepEqual(fs.readFileSync(path.join(output,file)),fs.readFileSync(file))
+  }
 })

@@ -1,7 +1,18 @@
 const apps=[['Projects','work'],['Sound Lab','studio'],['Music','music'],['Games','games'],['About','about'],['Contact / CV','contact']]
-let quickOrigin=null
+const aboutPages=[
+ ['Designer, developer & musician','<p>I grew up playing Mario Party with my family on the Nintendo 64. Today I design interfaces for vacation rental teams, build small games and turn movement into music with microcontrollers.</p><small>CHANDLER, ARIZONA</small>'],
+ ['Experience','<p><b>GenZAI</b> · Frontend developer & UI/UX designer since July 2026</p><p><b>IDIA</b> · Digital navigator since 2024</p>'],
+ ['Education','<p>Arizona State University</p><p>BA in Media Arts and Sciences, 2024</p><p>Sound design and music production.</p>'],
+ ['Skills & tools','<p><b>Design</b> · UI/UX and prototyping in Figma</p><p><b>Games</b> · HTML, Godot and PICO-8</p><p><b>Music</b> · Ableton Live, Logic Pro and FL Studio</p>']
+]
+let quickOrigin=null,aboutPage=0
+function turnAbout(delta,action=index){
+ aboutPage=(aboutPage+delta+aboutPages.length)%aboutPages.length
+ change('about',action)
+ view.scrollTop=0
+}
 function launch(i){
- menuPos=i;fromDetail=false;aboutLink=false;quickOrigin=null;project=0
+ menuPos=i;fromDetail=false;aboutLink=false;quickOrigin=null;project=0;aboutPage=0
  change(apps[i][1])
 }
 function quickMenu(){
@@ -37,8 +48,8 @@ function icon(c,i){
 
 
 const lcd=$('#lcd'),view=$('#view'),studio=$('#studio'),app=$('#app'),sky=$('#sky')
-let page='boot',index=0,rows=[],menuPos=0,project=0,lastTime=0,still=matchMedia('(prefers-reduced-motion: reduce)')
-const captions=['Browse six projects','Make a 16-step loop','Listen to original tracks','Explore game prototypes','Meet Cristian','Email or get my résumé']
+let page='off',index=0,rows=[],menuPos=0,project=0,lastTime=0,still=matchMedia('(prefers-reduced-motion: reduce)')
+const captions=['Browse projects','Make a loop','Original music','Explore games','Meet Cristian','Email or résumé']
 let crossing=false,resting=false,idle,transitionID=0,oldIcon=-1
 let cursorSlide
 function cursorPosition(){
@@ -130,6 +141,7 @@ function wakeMenu(){
  fadeIdle($('#cursor'),0,1,200,300).onfinish=finishWake
 }
 function finishIntro(){
+ lcd.classList.remove('confirming')
  if(crossing){$('#launch').hidden=true;$('#launch').inert=false}
  crossing=false;transitionID++;lcd.classList.remove('intro');$('#pixels').hidden=true
 }
@@ -238,9 +250,9 @@ function confirmSound(){
 }
 
 
-// Five-bit rows keep the three title elements on the same pixel grid.
+// Shared five-bit letters for the splash and title prompt.
 const glyph={
- A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',E:'1f10101e10101f',
+ A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',E:'1f10101e10101f',
  F:'1f10101e101010',I:'1f04040404041f',J:'0702020202120c',L:'1010101010101f',
  N:'11191915131311',O:'0e11111111110e',P:'1e11111e101010',R:'1e11111e141211',
  S:'0f10100e01011e',T:'1f040404040404',U:'1111111111110e',V:'11111111110a04',
@@ -255,18 +267,6 @@ function letters(ctx,text,x,y,size,advance,weight=0){
   x+=advance
  }
 }
-function titleWord(text,y,shades){
- const ctx=$('#logo').getContext('2d')
- const face=ctx.createLinearGradient(0,y,0,y+21)
- shades.forEach((color,i)=>{
-  face.addColorStop(i/shades.length,color)
-  face.addColorStop((i+1)/shades.length,color)
- })
- for(const [offset,tint] of [[5,'#211635'],[3,'#69375d'],[2,'#b66164'],[0,face]]){
-  ctx.fillStyle=tint
-  letters(ctx,text,2,y+offset,3,19,1)
- }
-}
 function titleCaption(selector,advance){
  const canvas=$(selector),text=canvas.textContent
  canvas.width=(text.length-1)*advance+5
@@ -277,9 +277,6 @@ function titleCaption(selector,advance){
  ctx.fillStyle='#fff0cd'
  letters(ctx,text,0,0,1,advance)
 }
-titleWord('CRISTIAN',0,['#fffde9','#fff4da','#fff4da','#ffeacb','#ffdfb5'])
-titleWord('JEFFRIES',29,['#fff0ac','#ffda89','#ffc477','#ffae70','#ff996e'])
-titleCaption('#subtitle',7)
 titleCaption('#prompt',7)
 let flowerStart=Infinity,nextFlower=Infinity
 function startSunset(){
@@ -288,6 +285,7 @@ function startSunset(){
  draw()
 }
 function draw(t=performance.now()/1000){
+ if(page==='off')return
  if(resting||page==='boot'||page==='ready'){
   if(t>=nextFlower){
    flowerStart=t
@@ -299,10 +297,353 @@ function draw(t=performance.now()/1000){
  if(pic)paint(pic,pic.dataset.art,t)
 }
 function frame(t){if(!document.hidden&&t-lastTime>90){draw(t/1000);lastTime=t}if(!still.matches)requestAnimationFrame(frame)}
-still.onchange=()=>{finishIntro();finishWake();resetIdle();if(still.matches)draw();else requestAnimationFrame(frame)}
+still.onchange=()=>{
+ if(lcd.classList.contains('confirming')&&page==='ready')home()
+ finishIntro();finishWake();resetIdle()
+ if(still.matches)draw();else requestAnimationFrame(frame)
+}
 frame(0);draw()
-function ready(){if(page!=='boot')return;page='ready';$('#boot').hidden=true;$('#title').hidden=false;startSunset()}
-setTimeout(ready,1100)
+// The two large initials rest on a row of seven smaller pixel letters.
+function drawStudioLogo(ctx,t){
+ const colors=['#ff849b','#ffb060','#ffe581','#7ff5bc','#68dafa','#aaa0ff','#f995da']
+ const initials=[
+  [0x3e,0x7f,0x63,0x60,0x60,0x63,0x7f,0x3e],
+  [0x7f,0x7f,0x06,0x06,0x06,0x66,0x7e,0x3c]
+ ]
+ ctx.clearRect(0,0,240,320)
+ // Constant acceleration on the way down, then two progressively smaller rebounds.
+ function drop(age,height,duration){
+  if(age<0)return -height
+  if(age<duration)return height*((age/duration)**2-1)
+  let dt=age-duration
+  for(const restitution of [.26,.09]){
+   const span=2*duration*restitution
+   if(dt<span)return -4*height*restitution**2*(dt/span)*(1-dt/span)
+   dt-=span
+  }
+  return 0
+ }
+ function impact(dt){
+  return dt>=0&&dt<150?Math.sin(Math.PI*dt/150)*(1-dt/150):0
+ }
+ function block(rows,width,size,x,y,color,depth){
+  // Draw the whole extrusion behind the face so adjacent pixels share an edge.
+  const filled=(r,c)=>rows[r]&(1<<(width-c-1))
+  for(const face of [false,true]){
+   rows.forEach((bits,r)=>{
+    for(let c=0;c<width;c++){
+     if(!filled(r,c))continue
+     const left=x+c*size,top=y+r*size
+     ctx.fillStyle=color
+     ctx.fillRect(left,top+(face?0:depth),size,size)
+     if(!face){
+      ctx.fillStyle='#210e49a6'
+      ctx.fillRect(left,top+depth,size,size)
+     }else{
+      ctx.fillStyle='#ffffff88'
+      if(!filled(r-1,c))ctx.fillRect(left,top,size,size===10?3:1)
+      if(c===0||!filled(r,c-1))ctx.fillRect(left,top,1,size)
+      if(!filled(r+1,c)){
+       ctx.fillStyle='#4a175943'
+       ctx.fillRect(left,top+size-1,size,1)
+      }
+     }
+    }
+   })
+  }
+ }
+ function sparks(x,y,age,color){
+  if(age<0||age>280)return
+  const u=age/280
+  for(const d of [-1,1])for(let i=0;i<3;i++){
+   ctx.fillStyle=i===1?'#fff8cf':color
+   const size=Math.ceil((1-u)*(3+i))
+   ctx.fillRect(Math.round(x+d*(28+u*(12+9*i))),Math.round(y-u*(63+18*i)+96*u*u),size,size)
+  }
+ }
+ const left=impact(t-1090),right=impact(t-1370)
+ // The smaller letters spring back down after supporting the initials.
+ const settle=Math.min(1,Math.max(0,(t-1540)/200))
+ const gap=4*settle*(2-settle)
+ for(let i=0;i<7;i++){
+  const age=t-i*68
+  const rows=glyph['STUDIOS'[i]].match(/../g).map(hex=>parseInt(hex,16))
+  const compression=7*(i<3?left:i>3?right:(left+right)/2)
+  const y=Math.round(193+drop(age,220,400)+compression+gap/2)
+  block(rows,5,3,50+21*i,y,colors[i],3)
+ }
+ function drawInitial(i){
+  const age=t-(i?910:630),color=i?'#ff9c72':'#65f6cf'
+  const shift=(i?1:-1)*Math.max(0,1-age/460)*21
+  const x=Math.round(47+76*i+shift)
+  const y=Math.round(107+drop(age,200,460)+7*(i?right:left)-gap/2)
+  block(initials[i],7,10,x,y,color,6)
+  sparks(x+35,190,age-460,color)
+ }
+ // Layer the entire trail between C and J so it disappears under the J.
+ drawInitial(0)
+ drawStudioStar(ctx,(t-starStart)/720)
+ drawInitial(1)
+}
+
+function drawStudioStar(ctx,flight){
+ if(flight<=0||flight>=1)return
+ // Cross the initials diagonally, then drop faster as the star clears the J.
+ const arc=u=>Math.round(85+91*u+34*u**4)
+ const x=Math.round(20+200*flight),y=arc(flight)
+ const brightness=Math.min(1,flight*8,(1-flight)*6)
+ ctx.save()
+ ctx.fillStyle='#fff'
+ for(let i=48;i>0;i--){
+  const u=flight-i/200
+  if(u<0)continue
+  ctx.globalAlpha=brightness*(1-i/49)
+  ctx.fillRect(x-i,arc(u),1,i>20?1:2)
+ }
+ ctx.globalAlpha=brightness
+ ctx.fillStyle='#21143599'
+ ctx.fillRect(x-6,y-1,13,3)
+ ctx.fillRect(x-1,y-6,3,13)
+ ctx.fillRect(x-3,y-3,7,7)
+ ctx.fillStyle='#ffcf75'
+ ctx.fillRect(x-5,y,11,1)
+ ctx.fillRect(x,y-5,1,11)
+ ctx.fillStyle='#fffce8'
+ ctx.fillRect(x-2,y-1,5,3)
+ ctx.fillRect(x-1,y-2,3,5)
+ ctx.restore()
+}
+
+function ready(){
+ if(page!=='boot')return
+ clearTimeout(bootTimer)
+ page='ready'
+ $('#launch').classList.remove('starting','warming')
+ $('#boot').hidden=true
+ const logo=$('#studioLogo')
+ if(logo)logo.hidden=true
+ $('#title').hidden=false
+ startSunset()
+}
+const starStart=1850
+let requestStar=false
+function studioIntro(drawLoader){
+ if(page!=='boot')return
+ const logo=$('#studioLogo'),ctx=logo?.getContext('2d'),loader=$('#boot')
+ if(!ctx)return ready()
+ const fadeOut=still.matches?0:220,blackHold=250
+ let start=performance.now()
+ function frame(now){
+  if(page!=='boot')return
+  if(requestStar){
+   // Advance only. More presses cannot restart the star or skip its fade.
+   start=Math.min(start,now-fadeOut-blackHold-starStart)
+   requestStar=false
+  }
+  const elapsed=now-start
+  const t=elapsed-fadeOut-blackHold
+  const fadeStart=(still.matches?0:1780)+1450
+  if(t<0){
+   if(elapsed<fadeOut){
+    drawLoader(now)
+    loader.style.opacity=1-elapsed/fadeOut
+   }else loader.hidden=true
+   introFrame=requestAnimationFrame(frame)
+   return
+  }
+  loader.hidden=true
+  logo.hidden=false
+  if(t>=fadeStart+(still.matches?0:350))return ready()
+  try{
+   drawStudioLogo(ctx,still.matches?1780:t)
+  }catch(error){
+   console.error('CJ Studios intro skipped',error)
+   return ready()
+  }
+  logo.style.opacity=Math.min(1,(fadeStart+350-t)/350)
+  introFrame=requestAnimationFrame(frame)
+ }
+ frame(start)
+}
+const power=$('#power'),controls=document.querySelectorAll('[data-key]')
+let bootTimer,introFrame,shutdownFade
+function resetDisplay(){
+ if(shutdownFade){
+  shutdownFade.onfinish=null
+  shutdownFade.cancel()
+  shutdownFade=null
+ }
+ lcd.classList.remove('powerDown')
+ clearScene()
+ finishIntro()
+ finishWake()
+ hideMixer()
+ app.hidden=true
+ view.replaceChildren()
+ sky.hidden=false
+ $('#launch').hidden=false
+ $('#launch').classList.remove('warming')
+ $('#launch').classList.add('starting')
+ $('#title').hidden=$('#studioLogo').hidden=$('#boot').hidden=true
+ $('#boot').style.opacity=''
+ requestStar=false
+}
+// Sample the actual letter shapes once per boot. Each crest hits the walls
+// of the strokes at its own height, including the inside edges of the W.
+function planSplashes(ctx,bottom,depth){
+ const {width,height}=ctx.canvas
+ const mask=ctx.getImageData(0,0,width,height).data
+ const impacts=[]
+ // Stagger individual contacts so the two letters never heave in unison.
+ for(let i=0;i<10;i++){
+  const time=.10+(i+Math.random()*.8)*.068
+  const row=Math.round(bottom-depth*time/.86)
+  const inside=x=>mask[4*(row*width+x)+3]>128
+  const edges=[]
+  for(let x=1;x<width-1;x++){
+   if(!inside(x))continue
+   for(const side of [-1,1]){
+    if(!inside(x+side)&&inside(x-side*5))edges.push({x,side})
+   }
+  }
+  if(edges.length)impacts.push({...edges[Math.floor(Math.random()*edges.length)],
+   time,strength:3+Math.random()*3,spread:3+Math.random()*2})
+ }
+ return impacts
+}
+function drawWaterLogo(ctx,progress,waterPlan,solid){
+ const {width,height}=ctx.canvas
+ ctx.clearRect(0,0,width,height)
+ ctx.save()
+ ctx.font='900 100px monospace'
+ ctx.letterSpacing='-10px'
+ const text=ctx.measureText('PW')
+ const x=Math.round((width+text.actualBoundingBoxLeft-text.actualBoundingBoxRight)/2)
+ const y=Math.round((height+text.actualBoundingBoxAscent-text.actualBoundingBoxDescent)/2)
+ ctx.fillStyle='#28364a'
+ ctx.fillText('PW',x,y)
+ ctx.globalCompositeOperation='source-atop'
+ const settle=Math.min(1,Math.max(0,(progress-.86)/.14))
+ const bottom=y+text.actualBoundingBoxDescent+5
+ const depth=text.actualBoundingBoxAscent+text.actualBoundingBoxDescent+10
+ if(!waterPlan.impacts)waterPlan.impacts=planSplashes(ctx,bottom,depth)
+ const active=waterPlan.impacts.filter(hit=>progress>hit.time-.08&&progress<hit.time+.12)
+ const rise=Math.min(1,progress/.86)
+ const level=bottom-depth*rise
+ const motion=Math.min(1,progress*14,(1-rise)*7)
+ function surface(px){
+  const phase=progress*14+waterPlan.phase
+  let ripple=2.6*Math.sin(px*.094-phase)+1.2*Math.sin(px*.21+phase*.87)
+  for(const hit of active){
+   const age=progress-hit.time
+   const distance=hit.x-px
+   const crest=Math.sin(Math.PI*(age+.08)/.20)**2
+   const spread=hit.spread+Math.max(0,age)*22
+   ripple-=hit.strength*crest*Math.exp(-((distance/spread)**2))
+  }
+  return level+motion*ripple
+ }
+ const water=ctx.createLinearGradient(0,level,0,height)
+ water.addColorStop(0,'#7effcf')
+ water.addColorStop(1,'#21bcb9')
+ for(let i=0;i<width;i+=2){
+  const top=surface(i)
+  ctx.fillStyle=water
+  ctx.fillRect(i,top,2,height)
+  ctx.fillStyle='#d5fff0'
+  ctx.fillRect(i,top,2,3)
+ }
+ // Droplets arc away from the impact and fall back into the rising water.
+ for(const hit of active){
+  for(let j=0;j<2;j++){
+   const u=(progress-hit.time+.018-j*.019)/.115
+   if(u<0||u>1)continue
+   const px=hit.x-hit.side*(2+u*(6+j*5))
+   const py=level-hit.strength*.65-4*u*(1-u)*(8-j*3)+u*9
+   ctx.fillStyle=j===0?'#edfffc':'#82ffdf'
+   ctx.fillRect(Math.round(px),Math.round(py),j===1?2:3,3)
+  }
+ }
+ ctx.fillStyle='#c0ffed'
+ for(const [bx,offset] of [[10,0],[34,.4],[58,.16],[79,.65],[99,.24]]){
+  const by=Math.round(height-((progress*1.55+offset)%1)*height)
+  if(by>surface(x+bx)+5)ctx.fillRect(Math.round(x+bx),by,4,4)
+ }
+ ctx.globalAlpha=solid
+ ctx.fillStyle='#7effcf'
+ ctx.fillRect(0,0,width,height)
+ ctx.globalAlpha=1-settle
+ ctx.strokeStyle='#6cbaa9'
+ ctx.lineWidth=3
+ ctx.strokeText('PW',x,y)
+ ctx.restore()
+}
+function startLoader(){
+ const duration=2200+Math.floor(Math.random()*501)
+ const fadeAt=duration+(still.matches?400:650)
+ const waterPlan={phase:Math.random()*Math.PI*2}
+ const ctx=$('#waterLogo').getContext('2d'),start=performance.now()
+ $('#launch').classList.remove('warming')
+ $('#boot').hidden=false
+ // The water level stops at the top, but the bubbles keep their own motion.
+ function drawLoader(now){
+  const elapsed=Math.max(0,now-start)
+  const progress=still.matches?1:elapsed/duration
+  // Blend for 200ms, leaving a brief solid frame before the fade.
+  const solid=still.matches?1:Math.min(1,Math.max(0,(elapsed-fadeAt+300)/200))
+  drawWaterLogo(ctx,progress,waterPlan,solid)
+ }
+ function fill(now){
+  if(page!=='boot')return
+  drawLoader(now)
+  if(!still.matches)introFrame=requestAnimationFrame(fill)
+ }
+ fill(start)
+ bootTimer=setTimeout(()=>{
+  cancelAnimationFrame(introFrame)
+  studioIntro(drawLoader)
+ },fadeAt)
+}
+function setPower(on){
+ const fade=!on&&page!=='off'&&!still.matches
+ clearTimeout(bootTimer)
+ cancelAnimationFrame(introFrame)
+ clearTimeout(idle)
+ if(page==='studio')stopBeat()
+ page=on?'boot':'off'
+ quickOrigin=null;fromDetail=false;aboutLink=false;menuPos=project=index=0;rows=[]
+ // Keep the last picture until the LCD fades, but stop playback and input now.
+ if(fade){
+  view.querySelector('iframe')?.remove()
+  transitionID++
+  sceneToken++
+  for(const animation of lcd.getAnimations({subtree:true}))animation.pause()
+  lcd.classList.add('powerDown')
+  shutdownFade=$('#display').animate([
+   {opacity:1,filter:'none',offset:0},
+   {opacity:1,filter:'grayscale(1) brightness(1.12)',offset:.1},
+   {opacity:.52,filter:'grayscale(1)',offset:.34},
+   {opacity:0,filter:'grayscale(1)',offset:1}
+  ],{duration:1500,easing:'ease-out',fill:'forwards'})
+  shutdownFade.onfinish=resetDisplay
+ }else resetDisplay()
+ controls.forEach(b=>{
+  clearTimeout(b.delay);clearInterval(b.loop);clearTimeout(b.timer)
+  b.classList.remove('hit')
+  b.disabled=!on
+ })
+ $('.shoulder.l').setAttribute('aria-label','Previous section')
+ $('.shoulder.r').setAttribute('aria-label','Next section')
+ power.setAttribute('aria-checked',on)
+ lcd.inert=!on
+ $('.device').classList.toggle('off',!on)
+ if(on){
+  power.blur()
+  $('#launch').classList.add('warming')
+  bootTimer=setTimeout(startLoader,1000)
+ }
+}
+power.onclick=()=>setPower(page==='off')
 function focusOn(i){
  const items=rows.flat()
  if(!items.length)return
@@ -312,8 +653,12 @@ function focusOn(i){
  oldIcon=index;cursorPosition();resetIdle()
  }
  items.forEach((b,j)=>b.classList.toggle('on',j===index))
- const b=items[index],panel=page==='studio'?studio:view
- if(page==='studio')$('#scaleLabel').textContent=b.classList?.contains?.('pad')?b.getAttribute('aria-label'):'C major'
+ const b=items[index],panel=b.closest('#mixList')||(page==='studio'?studio:view)
+ if(page==='studio'&&!mixer.hidden){
+  const remove=mixer.querySelector('.mixActions button:last-child')
+  if(b!==remove)remove.textContent='Delete'
+ }
+ if(page==='studio'&&mixer.hidden)$('#scaleLabel').textContent=b.classList?.contains?.('pad')?b.getAttribute('aria-label'):'C major · 104 BPM'
  const box=b.getBoundingClientRect(),bounds=panel.getBoundingClientRect()
  if(box.top<bounds.top)panel.scrollTop-=bounds.top-box.top+5
  else if(box.bottom>bounds.bottom)panel.scrollTop+=box.bottom-bounds.bottom+5
@@ -338,14 +683,25 @@ function change(next,start=null){
  const prev=page,oldBounds=prev==='home'?rows.flat()[index]?.getBoundingClientRect():null
  if(crossing)finishIntro()
  sky.hidden=true
- if(page==='studio'&&next!=='studio')stopBeat()
+ if(page==='studio'&&next!=='studio'){stopBeat();hideMixer()}
  page=next;rows=[];index=0
+ const browsingGames=next==='games'||(next==='detail'&&catalog!==projects)
+ const [destination,hint]={
+  home:['app','Apps'],work:['project','Browse projects'],games:['game','Browse games'],
+  detail:browsingGames?['game','Browse games']:['project','Browse projects'],
+  quick:['shortcut','Select shortcut'],studio:['track','Tracks　Start · Play/Stop'],
+  about:['page','Change page'],contact:['contact option','Select option'],music:[null,null]
+ }[next]
+ for(const shoulder of document.querySelectorAll('.shoulder')){
+  shoulder.disabled=!destination
+  const direction=shoulder.dataset.key==='l'?'Previous':'Next'
+  shoulder.setAttribute('aria-label',destination?direction+' '+destination:direction+' unavailable')
+ }
  app.hidden=false;app.className=next;view.hidden=next==='studio';studio.hidden=!view.hidden
  view.replaceChildren();view.scrollTop=0;studio.scrollTop=0
- $('#path').textContent=({home:'CRISTIAN JEFFRIES',games:'‹ GAMES',quick:'‹ QUICK ACCESS',work:'‹ PROJECTS',detail:'‹ PROJECTS / '+(project+1)+' OF '+catalog.length,studio:'‹ STEP SYNTH',about:'‹ ABOUT ME',music:'‹ MUSIC',contact:'‹ CONTACT'})[next]
- $('#help').textContent=next==='studio'?'Start · Play/stop':next==='work'?'◀ ▶ Browse':'D-pad · Move'
- $('#legend').innerHTML=next==='home'?'<b>A</b> Open　<b>Start</b> Menu':'<b>A</b> Select　<b>B</b> Back'
- $('#help').textContent=next==='home'?'L / R · Switch apps':next==='studio'?'Start · Play/stop':next==='detail'?'L / R · Browse':'D-pad · Move'
+ $('#path').textContent=({home:'CRISTIAN JEFFRIES',games:'‹ GAMES',quick:'‹ QUICK ACCESS',work:'‹ PROJECTS',detail:(browsingGames?'‹ GAMES / ':'‹ PROJECTS / ')+(project+1)+' OF '+catalog.length,studio:'‹ SOUND LAB',about:'‹ ABOUT ME / '+(aboutPage+1)+' OF '+aboutPages.length,music:'‹ MUSIC',contact:'‹ CONTACT'})[next]
+ $('#legend').innerHTML=next==='home'?'<b>L/R</b> Apps　<b>A</b> Open　<b>Start</b> Menu':'<b>A</b> Select　<b>B</b> Back'
+ if(next!=='home')$('#help').textContent=hint?'L/R · '+hint:'D-pad · Move'
  if(next==='home'){
  view.innerHTML='<div class="launchgrid"><div aria-hidden="true" id="cursor"></div></div>'
  const items=apps.map(([label,target],i)=>{
@@ -359,22 +715,23 @@ function change(next,start=null){
  }else if(next==='work'||next==='games'){
  catalog=next==='games'?projects.filter(p=>['pool','fish','space','rpg'].includes(p[0])):projects
  project=Math.min(project,catalog.length-1)
- view.innerHTML='<div class="two"><div class="list"></div><div class="copy"><canvas data-art=""></canvas><small id="kit"></small><p id="brief"></p></div></div>'
- const names=['GenZAI','Pool cleaner','Divine Decisions','Circuit Playground','Fishing game','Space shooter']
+ view.innerHTML='<div class="two"><div class="list"></div><div class="copy"><div class="projectArt"></div><small id="kit"></small><p id="brief"></p></div></div>'
+ const names=['GenZAI','Pool cleaner','Divine Decisions','Circuit Playground','Chill Fishing','SpaceDorito']
  const items=catalog.map((p,i)=>{const b=button(names[projects.indexOf(p)],()=>{project=i;change('detail')});$('.list').append(b);return [b]})
  bind(items,project);preview()
  items.flat().forEach((b,i)=>{b.onpointerenter=e=>{if(e.pointerType==='mouse'){focusOn(i);preview()}};b.onfocus=()=>{focusOn(i);preview()}})
  }else if(next==='detail'){
  const [kind,cat,name,tools,short,story,slot,links=[]]=catalog[project]
- view.innerHTML='<div class="projectIntro"><div><small>'+tools+'</small><h1>'+name+'</h1></div><canvas data-art="'+kind+'"></canvas></div><p>'+story+'</p><div class="muted">In progress · '+slot+'</div>'
+ view.innerHTML='<div class="projectIntro"><div><small>'+tools+'</small><h1>'+name+'</h1></div><div class="projectArt"></div></div><p>'+story+'</p>'+(slot?'<div class="muted">In progress · '+slot+'</div>':'')
+ showProjectArt(kind)
  actions([...links.map(([title,url])=>[title,null,url]),[kind==='synth'?'Play synth':'Next project',()=>{if(kind==='synth'){change('studio');fromDetail=true}else{project=(project+1)%catalog.length;change('detail')}}]])
   if(start!==null)focusOn(start)
  }else if(next==='studio'){
- $('#tone').textContent='Filter '+$('#filter').value+'%'
- bind([[...bank.children],...Array.from({length:notes.length},(_,i)=>pads.slice(i*steps,(i+1)*steps)),[...$('#controls').children]],start??(bank.children.length+pads.length))
+ showEditor($('#play'))
  }else if(next==='about'){
- view.innerHTML='<h1>Designer, developer & musician</h1><p>I grew up playing Mario Party with my family on the Nintendo 64. Today I design interfaces for vacation rental teams, build small games and turn movement into music with microcontrollers.</p><small>CHANDLER, ARIZONA</small><p><b>GenZAI</b> · Frontend developer & UI/UX designer since July 2026<br><b>IDIA</b> · Digital navigator since 2024</p><p>Arizona State University · BA in Media Arts and Sciences, 2024. Sound design and music production.</p>'
- actions([['Contact / CV',()=>{menuPos=5;change('contact');aboutLink=true}]])
+ const [heading,body]=aboutPages[aboutPage]
+ view.innerHTML='<h1>'+heading+'</h1>'+body
+ actions([['Contact / CV',()=>{menuPos=5;change('contact');aboutLink=true}],['Next page',()=>turnAbout(1,1)]],start??0)
  }else if(next==='music'){
  view.innerHTML='<h1>Original music</h1><p>I layer live recordings with synthesizers and MIDI automation in Ableton Live, Logic Pro and FL Studio.</p><iframe title="Cristian Jeffries on Spotify" src="https://open.spotify.com/embed/artist/4JG2vKvW954ZKQTuuh29s2" allow="encrypted-media; autoplay"></iframe>'
  actions([['Listen on Spotify',null,'https://open.spotify.com/artist/4JG2vKvW954ZKQTuuh29s2']])
@@ -388,11 +745,18 @@ function change(next,start=null){
  if(!crossing)$('#launch').hidden=true
  draw()
 }
-function preview(){project=index;let p=catalog[index];$('.copy canvas').dataset.art=p[0];$('#kit').textContent=p[3];$('#brief').textContent=p[4];draw()}
+function showProjectArt(kind){
+ const image=$('#gameShots').content.querySelector('[data-game="'+kind+'"]')
+ const art=image?image.cloneNode():document.createElement('canvas')
+ if(!image)art.dataset.art=kind
+ $('.projectArt').replaceChildren(art)
+}
+function preview(){project=index;let p=catalog[index];showProjectArt(p[0]);$('#kit').textContent=p[3];$('#brief').textContent=p[4];draw()}
 let catalog=projects,fromDetail=false,aboutLink=false
 function home(){quickOrigin=null;fromDetail=false;aboutLink=false;change('home',menuPos)}
 function back(){
  if(page==='detail')change(catalog===projects?'work':'games')
+ else if(page==='studio'&&!mixer.hidden)showEditor($('#mix'))
  else if(page==='studio'&&fromDetail){fromDetail=false;change('detail',4)}
  else if(page==='contact'&&aboutLink){aboutLink=false;menuPos=4;change('about')}
  else if(page==='home'){return}
@@ -413,21 +777,39 @@ function move(key){
  focusOn(rows.flat().indexOf(rows[r][c]))
  }else{focusOn(index+delta);if(page==='work'||page==='games')preview()}
 }
-$('#tone').onclick=()=>{let f=$('#filter');f.value=({65:90,90:100,100:10,10:35,35:65})[f.value]||65;f.oninput();$('#tone').textContent='Filter '+f.value+'%'}
-$('#reset').addEventListener('click',()=>$('#tone').textContent='Filter 65%')
-
 $('#path').onclick=()=>page==='home'?quickMenu():back()
 $('#title').onclick=()=>control('a')
+$('#title strong').addEventListener('animationend',event=>{
+ if(event.animationName==='confirmPrompt'&&page==='ready'&&lcd.classList.contains('confirming'))home()
+})
 function control(k){
+ if(page==='off')return
  if(resting){wakeMenu();return}
  if(crossing){finishIntro();return}
  resetIdle()
  if(!$('#sectionPixels').hidden)clearScene()
- if(page==='boot')ready()
- if(page==='ready'){if(k==='start'||k==='home')quickMenu();else {confirmSound();home()}return}
+ if(page==='boot'){
+  if((k==='a'||k==='b')&&!still.matches&&!$('#studioLogo').hidden)requestStar=true
+  return
+ }
+ if(page==='ready'){
+  if(lcd.classList.contains('confirming')){home();finishIntro();return}
+  if(k==='start'||k==='home'){quickMenu();return}
+  confirmSound()
+  if(still.matches)home()
+  else lcd.classList.add('confirming')
+  return
+ }
  if(k==='l'||k==='r'){const d=k==='l'?-1:1
+ if(page==='music')return
  if(page==='detail'){project=(project+d+catalog.length)%catalog.length;change('detail')}
- else if(page==='studio'||page==='work'||page==='games'||page==='about'||page==='music'||page==='contact'||page==='home')launch(((page==='home'?index:menuPos)+d+6)%6)
+ else if(page==='studio')switchTrack(d)
+ else if(page==='about')turnAbout(d)
+ else{
+  if(view.contains(document.activeElement))document.activeElement.blur()
+  focusOn(index+d)
+  if(page==='work'||page==='games')preview()
+ }
  return}
  if(k==='start'&&page!=='studio'){if(page==='quick')back();else quickMenu();return}
  if(k==='home'){home();return}
@@ -438,22 +820,31 @@ function control(k){
 }
 function glow(b){clearTimeout(b.timer);b.classList.add('hit');b.timer=setTimeout(()=>b.classList.remove('hit'),165)}
 for(const b of document.querySelectorAll('[data-key]')){
- b.onpointerdown=ev=>{clearTimeout(b.timer);b.classList.add('hit');b.setPointerCapture?.(ev.pointerId);if(['left','right','up','down'].includes(b.dataset.key)){b.repeat=false;b.delay=setTimeout(()=>{b.repeat=true;control(b.dataset.key);b.loop=setInterval(()=>control(b.dataset.key),125)},350)}}
+ b.onpointerdown=ev=>{clearTimeout(b.timer);b.classList.add('hit');b.setPointerCapture?.(ev.pointerId)
+ b.bootPress=page==='boot'
+ if(b.bootPress){control(b.dataset.key);return}
+ if(['left','right','up','down'].includes(b.dataset.key)){b.repeat=false;b.delay=setTimeout(()=>{b.repeat=true;control(b.dataset.key);b.loop=setInterval(()=>control(b.dataset.key),125)},350)}}
  b.onlostpointercapture=b.onpointerup=()=>{clearTimeout(b.delay);clearInterval(b.loop);b.classList.remove('hit')}
  b.onpointercancel=b.onpointerup;b.onpointerleave=()=>b.classList.remove('hit')
- b.onclick=ev=>{if(b.repeat&&ev.detail){b.repeat=false;return}if(!ev.detail||!['home','start'].includes(b.dataset.key))glow(b);control(b.dataset.key)}
+ b.onclick=ev=>{if(b.bootPress&&ev.detail)return;if(b.repeat&&ev.detail){b.repeat=false;return}if(!ev.detail||!['home','start'].includes(b.dataset.key))glow(b);control(b.dataset.key)}
 }
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||e.key==='Tab'||e.key==='Shift')return
+ if(e.key.toLowerCase()==='p'){
+  e.preventDefault()
+  if(!e.repeat)power.click()
+  return
+ }
+ if(page==='off'||(e.target===power&&['Enter',' '].includes(e.key)))return
  const k=({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'a',' ':'a',a:'a',b:'b',Escape:'b',Backspace:'b',Home:'home',q:'l',e:'r',s:'start'})[e.key]
- if(!k&&page!=='ready'&&page!=='boot'&&!crossing&&!resting)return
+ if(page==='boot'&&!k)return
+ if(!k&&page!=='ready'&&!crossing&&!resting)return
  if(e.target.matches('iframe'))return
  if(['Enter',' '].includes(e.key)&&e.target.matches('button:focus-visible,a:focus-visible')&&!e.repeat&&page!=='ready')return
- e.preventDefault();if(e.repeat&&!e.key.startsWith('Arrow'))return
+ e.preventDefault();if(e.repeat&&(page==='boot'||page==='ready'||!e.key.startsWith('Arrow')))return
  if(e.key.startsWith('Arrow'))document.activeElement?.blur()
  const btn=document.querySelector('[data-key="'+(k||'a')+'"]');glow(btn);control(k||'a')
 })
-$('#launch').addEventListener('click',e=>{if(page==='boot')control('a')})
 
 // Standard controller layout. Read edges so holding a button never opens multiple screens.
 let held=new Set()
@@ -466,7 +857,8 @@ function controller(){
  }
  if(Math.abs(device.axes[0])>.6)current.add(device.axes[0]>0?'right':'left')
  if(Math.abs(device.axes[1])>.6)current.add(device.axes[1]>0?'down':'up')
- if(!document.hidden)for(let key of current)if(!held.has(key)){
+ if(!document.hidden&&page==='off'&&current.has('start')&&!held.has('start'))power.click()
+ else if(page!=='off'&&!document.hidden)for(let key of current)if(!held.has(key)){
  glow(document.querySelector('[data-key="'+key+'"]'));control(key);break
  }
  held=current;requestAnimationFrame(controller)
@@ -477,3 +869,4 @@ resumePrompt.onclick=wakeMenu
 $('#pixels').onclick=finishIntro
 document.addEventListener('pointermove',()=>{if(page==='home'&&!resting)resetIdle()},{passive:true})
 document.addEventListener('visibilitychange',resetIdle)
+setPower(false)
