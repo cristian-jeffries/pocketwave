@@ -671,3 +671,18 @@ main{z-index:1}
 .inNavigation :is(#cursor,.trackMarker,.choice.on:before,.setting.on:before){visibility:hidden}
 #app.inNavigation .carousel .entry.on:before{box-shadow:inset 0 2px #9a90bb,0 .85cqh #100e21}
 #app.inNavigation .carousel .entry.on .cover,#app.inNavigation .on{outline:none}
+
+/* Keep the cartridge square at every LCD size. */
+#arcade{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(#625a9460 1px,transparent 1px) 0 0/17px 17px,linear-gradient(130deg,#18152e,#0b0a18);font:bold min(4cqh,4cqw) monospace;color:#f4f1ff;touch-action:none}
+#arcade iframe{border:0;width:min(100cqw,100cqh);height:min(100cqw,100cqh);pointer-events:none;image-rendering:pixelated}
+.cartStatus,.cartMenu{position:absolute;inset:0;display:grid;place-content:center;background:#100e25}
+.cartPause{position:absolute;right:1.5%;top:2%;height:2.2em;width:2.2em;border-radius:.5em;color:var(--mint);background:#201e37c9}
+.cartMenu{background:radial-gradient(ellipse at 50% 35%,#272346,#100e25 85%);gap:2cqh;text-align:center}
+.cartMenu strong{color:var(--mint);font-size:1.25em;margin-bottom:2cqh}
+.cartMenu .choice{padding:.58em 2em;text-align:center;background:#302b52;border:1px solid #514c73;border-radius:.42em;color:#f4f1ff}
+.cartMenu .choice.on{background:var(--mint)!important;color:#100e25!important}
+.cartMenu .choice:before{content:none}
+#arcade:focus{outline:none}
+@container (max-aspect-ratio: 5/4){
+ #arcade .cartPause{display:none}
+}

@@ -14,12 +14,13 @@
  <canvas aria-hidden="true"></canvas>
  <div id="intro"><small>POCKETWAVE　/　CJ-01</small><h1>Choose your color</h1><p>Pick a finish for your handheld.</p></div>
  <div id="palette"></div>
+ <button id="portfolio">Skip to portfolio <span aria-hidden="true">→</span></button>
  <a id="fallback" href="handheld.html">Open the classic handheld</a>
 </main>
 <script type="module">
 import('./device/play.mjs').catch(error=>{
  console.error(error)
- location.replace('handheld.html')
+ location.replace('handheld.html'+(document.documentElement.dataset.direct||location.hash==='#portfolio'?'#portfolio':''))
 })
 </script>
 </body>

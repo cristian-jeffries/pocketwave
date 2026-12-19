@@ -1311,7 +1311,8 @@ function startLoader(drawOcean){
   studioIntro(drawLoader)
  },fadeAt)
 }
-function setPower(on){
+function setPower(on,direct=false){
+ if(!on)cartridge?.exit()
  if(on&&window.pocketwaveShell?.align(()=>setPower(true)))return
  const fade=!on&&page!=='off'&&!still.matches
  clearTimeout(bootTimer)
@@ -1354,7 +1355,10 @@ function setPower(on){
  $('.device').classList.toggle('off',!on)
  if(on){
   power.blur()
-  lightScreen()
+  if(direct){
+   page='home'
+   home()
+  }else lightScreen()
  }
 }
 // Route one short pulse to the device that supplied the input.
@@ -1431,8 +1435,211 @@ function updateDetailHint(){
 }
 view.addEventListener('scroll',updateDetailHint,{passive:true})
 new ResizeObserver(updateDetailHint).observe(view)
+// Run the published cartridge in its own window. Only its canvas is visible.
+// Keep Projects mounted underneath so exiting preserves scroll and selection.
+let cartridge=null
+const cartBits={left:1,right:2,up:4,down:8,a:16,b:32}
+const cartKeys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',
+ KeyA:'a',KeyZ:'a',Enter:'a',Space:'a',KeyB:'b',KeyX:'b',KeyS:'start',Escape:'start',Backspace:'start',Home:'home'}
+function playSpaceDorito(url){
+ if(cartridge)return
+ const stage=document.createElement('section')
+ stage.id='arcade'
+ stage.setAttribute('aria-label','SpaceDorito')
+ stage.innerHTML='<div class="cartStatus" role="status">Loading SpaceDorito…</div><button class="cartPause" aria-label="Pause game" title="Pause (Start)">Ⅱ</button><div class="cartMenu" hidden></div>'
+ const status=stage.querySelector('.cartStatus'),pause=stage.querySelector('.cartPause'),menu=stage.querySelector('.cartMenu')
+ const origin=rows.flat()[index]
+ const host=window.pocketwaveShell?parent.document:document
+ const inputs=new Map(),timers=new Map()
+ let frame,cart,audio,timeout,selected=0,ready=false,failed=false,fullscreen=false
+ const listeners=new AbortController()
+ const options={signal:listeners.signal}
+ app.inert=true
+ stage.tabIndex=-1
+ $('#display').append(stage)
+ stage.focus({preventScroll:true})
+ for(const b of controls){
+  clearTimeout(b.timer)
+  clearTimeout(b.delay)
+  clearInterval(b.loop)
+  b.classList.remove('hit')
+ }
+ function update(){
+  let mask=0
+  for(const input of inputs.values())mask|=input.mask
+  if(cart)cart.pico8_buttons[0]=mask
+  for(const b of controls)if(cartBits[b.dataset.key])b.classList.toggle('hit',!!(mask&cartBits[b.dataset.key]))
+ }
+ function clear(){
+  for(const id of timers.values())clearTimeout(id)
+  timers.clear();inputs.clear();update()
+ }
+ function release(source){
+  const input=inputs.get(source)
+  if(!input||timers.has(source))return
+  // A quick tap must span at least one 30 Hz game frame.
+  const delay=Math.max(0,48-(performance.now()-input.time))
+  timers.set(source,setTimeout(()=>{
+   inputs.delete(source);timers.delete(source);update()
+  },delay))
+ }
+ function choose(i){
+  const items=menu.querySelectorAll('button,a')
+  selected=(i+items.length)%items.length
+  items.forEach((item,n)=>item.classList.toggle('on',selected===n))
+  if(document.activeElement!==items[selected])items[selected].focus({preventScroll:true})
+ }
+ function press(key,source,device){
+  if(inputs.has(source)&&!timers.has(source))return
+  if(key==='home'){exit();home();return}
+  if(key==='start'){toggle();return}
+  if(!cartBits[key])return
+  if(!menu.hidden){
+   if(key==='a')menu.querySelector('.on')?.click()
+   else if(key==='b')failed?exit():toggle()
+   else choose(selected+(['up','left'].includes(key)?-1:1))
+   return
+  }
+  if(!ready)return
+  if(audio?.state==='suspended')audio.resume().catch(()=>{})
+  clearTimeout(timers.get(source));timers.delete(source)
+  inputs.set(source,{mask:cartBits[key],time:performance.now()})
+  if(key==='a'||key==='b')haptic(key,device)
+  update()
+ }
+ function dispose(){
+  clearTimeout(timeout)
+  clear()
+  frame?.remove()
+  cart=null
+  audio?.close().catch(()=>{})
+  audio=null
+ }
+ function exit(){
+  listeners.abort()
+  dispose()
+  if(fullscreen&&host.fullscreenElement)host.exitFullscreen().catch(()=>{})
+  stage.remove()
+  app.inert=false
+  cartridge=null
+  if(origin?.isConnected)origin.focus({preventScroll:true})
+ }
+ function toggle(){
+  if(failed){exit();return}
+  if(menu.hidden)showMenu()
+  else{
+   menu.hidden=true
+   pause.hidden=false
+   cart?.Module.pico8SetPaused?.(false)
+   audio?.resume().catch(()=>{})
+   stage.focus({preventScroll:true})
+  }
+ }
+ function showMenu(){
+  clear()
+  cart?.Module.pico8SetPaused?.(true)
+  audio?.suspend().catch(()=>{})
+  pause.hidden=true
+  menu.hidden=false
+  menu.replaceChildren()
+  const title=document.createElement('strong')
+  title.textContent=failed?'Game unavailable':'Paused'
+  menu.append(title)
+  function item(label,action,href){
+   const b=button(label,action,href)
+   menu.append(b)
+   const i=menu.children.length-2
+   b.onfocus=()=>choose(i)
+   b.onpointerenter=e=>{if(e.pointerType==='mouse')choose(i)}
+  }
+  if(!failed)item('Resume',toggle)
+  item(failed?'Retry':'Restart',load)
+  if(!failed&&host.fullscreenEnabled){
+   item(host.fullscreenElement?'Exit fullscreen':'Fullscreen',async()=>{
+    try{
+     if(host.fullscreenElement)await host.exitFullscreen()
+     else{await host.documentElement.requestFullscreen();fullscreen=true}
+     if(stage.isConnected)showMenu()
+    }catch{}
+   })
+  }
+  if(failed)item('Open standalone ↗',null,url)
+  item('Exit game',exit)
+  choose(0)
+ }
+ function load(){
+  dispose()
+  stage.focus({preventScroll:true})
+  ready=failed=false
+  status.hidden=false
+  menu.hidden=true
+  pause.hidden=false
+  frame=document.createElement('iframe')
+  frame.title='SpaceDorito game'
+  frame.tabIndex=-1
+  stage.prepend(frame)
+  cart=frame.contentWindow
+  const doc=frame.contentDocument
+  doc.body.innerHTML='<style>body{margin:0;background:black;overflow:hidden}canvas{width:100%!important;height:100%!important;display:block;image-rendering:pixelated}</style><canvas id="canvas"></canvas><textarea id="codo_textarea" hidden></textarea>'
+  cart.Module={canvas:doc.querySelector('canvas')}
+  cart.pico8_buttons=Array(8).fill(0)
+  cart.pico8_state={}
+  if(window.AudioContext){
+   try{audio=new AudioContext();cart.pico8_audio_context=audio}catch{}
+  }
+  const script=doc.createElement('script')
+  script.src=new URL('spacedorito.js',url).href
+  script.crossOrigin='anonymous'
+  // Pin the reviewed PICO-8 export. A replacement build needs a new digest.
+  script.integrity='sha384-wxfpfAIu+0kDa1w0P+I61uae/sijQkv4pSsjLeiZ6WLE8P2Sz+rShtzASiQ07k6h'
+  const current=frame
+  function fail(){
+   if(!current.isConnected)return
+   failed=true;status.hidden=true
+   dispose();showMenu()
+  }
+  timeout=setTimeout(fail,15000)
+  script.onerror=fail
+  script.onload=function waitForCart(){
+   if(!current.isConnected)return
+   if(cart.pico8_state.frame_number===undefined){requestAnimationFrame(waitForCart);return}
+   clearTimeout(timeout)
+   status.hidden=true
+   ready=true
+   if(!menu.hidden)cart.Module.pico8SetPaused(true)
+  }
+  doc.body.append(script)
+ }
+ pause.onclick=toggle
+ stage.addEventListener('click',e=>{
+  if(e.target===stage&&menu.hidden){press('a','tap');release('tap')}
+ })
+ window.addEventListener('blur',()=>{if(menu.hidden)showMenu()},options)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&menu.hidden)showMenu()},options)
+ document.addEventListener('keyup',e=>release(e.code),options)
+ // Pointer capture keeps each finger independent. Let the D-pad thumb slide
+ // across the center or hold two adjacent directions while another finger fires.
+ const directions=['left','right','up','down'].map(key=>document.querySelector('[data-key="'+key+'"]'))
+ for(const pad of directions)pad.addEventListener('pointermove',e=>{
+  const input=inputs.get(e.pointerId)
+  if(!input||timers.has(e.pointerId))return
+  const [left,right,up,down]=directions.map(b=>b.getBoundingClientRect())
+  const dx=(e.clientX-(left.left+right.right)/2)/(right.left-left.left)
+  const dy=(e.clientY-(up.top+down.bottom)/2)/(down.top-up.top)
+  const distance=Math.hypot(dx,dy)
+  let mask=0
+  if(distance>.15&&distance<1.2){
+   if(Math.abs(dx)>distance*.4)mask|=dx<0?1:2
+   if(Math.abs(dy)>distance*.4)mask|=dy<0?4:8
+  }
+  if(input.mask!==mask){input.mask=mask;update()}
+ },options)
+ cartridge={press,release,exit,menu}
+ load()
+}
+
 function detailActions(kind,links,start){
- const primary=links.map(([title,url])=>button(title,null,url))
+ const primary=links.map(([title,url])=>kind==='space'?button(title,()=>playSpaceDorito(url)):button(title,null,url))
  if(kind==='synth')primary.push(button('Play synth',()=>{change('studio');fromDetail=true}))
  if(!primary.length&&catalog.length===1)primary.push(button('Back to projects',back))
  if(primary.length){
@@ -1974,12 +2181,20 @@ function handleControl(k){
 function glow(b){clearTimeout(b.timer);b.classList.add('hit');b.timer=setTimeout(()=>b.classList.remove('hit'),165)}
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=ev=>{clearTimeout(b.timer);b.classList.add('hit');b.setPointerCapture?.(ev.pointerId)
+ if(cartridge){
+  b.skipClick=true
+  b.repeat=false
+  cartridge.press(b.dataset.key,ev.pointerId)
+  return
+ }
  b.skipClick=page==='boot'||!!stopPull
  if(b.skipClick){control(b.dataset.key);return}
  if(['left','right','up','down'].includes(b.dataset.key)){b.repeat=false;b.delay=setTimeout(()=>{b.repeat=true;control(b.dataset.key);b.loop=setInterval(()=>control(b.dataset.key),125)},350)}}
- b.onlostpointercapture=b.onpointerup=()=>{clearTimeout(b.delay);clearInterval(b.loop);b.classList.remove('hit')}
+ b.onlostpointercapture=b.onpointerup=ev=>{cartridge?.release(ev.pointerId);clearTimeout(b.delay);clearInterval(b.loop);b.classList.remove('hit')}
  b.onpointercancel=b.onpointerup;b.onpointerleave=()=>b.classList.remove('hit')
- b.onclick=ev=>{if(b.skipClick&&ev.detail)return;if(b.repeat&&ev.detail){b.repeat=false;return}if(!ev.detail||!['select','start'].includes(b.dataset.key))glow(b);control(b.dataset.key)}
+ b.onclick=ev=>{if(b.skipClick&&ev.detail)return;if(cartridge){
+  cartridge.press(b.dataset.key,'click');cartridge?.release('click');return
+ }if(b.repeat&&ev.detail){b.repeat=false;return}if(!ev.detail||!['select','start'].includes(b.dataset.key))glow(b);control(b.dataset.key)}
 }
 document.addEventListener('keydown',e=>{
  if(e.key==='Tab')setNavTarget(null)
@@ -1990,6 +2205,16 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(page==='off'||(e.target===power&&['Enter',' '].includes(e.key)))return
+ if(cartridge){
+  if(cartridge.menu.contains(e.target)&&['Enter',' '].includes(e.key))return
+  if(e.target.matches('button:focus-visible')&&e.key==='Enter'&&!e.repeat)return
+  const key=cartKeys[e.code]
+  if(!key)return
+  if(e.target.matches('button')&&cartridge.menu.hidden)e.target.blur()
+  e.preventDefault()
+  if(!e.repeat)cartridge.press(key,e.code)
+  return
+ }
  const k=({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'a',' ':'a',a:'a',b:'b',Escape:'b',Backspace:'b',Home:'home',v:'select',V:'select',q:'l',e:'r',s:'start'})[e.key]
  if(page==='boot'&&!k)return
  if(!k&&page!=='ready'&&!crossing&&!resting)return
@@ -2004,14 +2229,21 @@ document.addEventListener('keydown',e=>{
 let held=new Set()
 function controller(){
  const device=Array.from(navigator.getGamepads?.()||[]).find(g=>g?.mapping==='standard')
- if(!device)return
+ if(!device){
+  for(const key of held)cartridge?.release('pad-'+key)
+  held.clear();return
+ }
  let current=new Set()
  for(let [key,num] of Object.entries({a:0,b:1,l:4,r:5,select:8,start:9,up:12,down:13,left:14,right:15})){
  if(device.buttons[num]?.pressed)current.add(key)
  }
  if(Math.abs(device.axes[0])>.6)current.add(device.axes[0]>0?'right':'left')
  if(Math.abs(device.axes[1])>.6)current.add(device.axes[1]>0?'down':'up')
- if(!document.hidden&&page==='off'&&current.has('start')&&!held.has('start')){setPower(true);haptic('power',device)}
+ if(cartridge){
+  for(const key of held)if(!current.has(key))cartridge.release('pad-'+key)
+  if(!document.hidden)for(const key of current)if(!held.has(key))cartridge?.press(key,'pad-'+key,device)
+ }
+ else if(!document.hidden&&page==='off'&&current.has('start')&&!held.has('start')){setPower(true);haptic('power',device)}
  else if(page!=='off'&&!document.hidden)for(let key of current)if(!held.has(key)){
  glow(document.querySelector('[data-key="'+key+'"]'));control(key,device);break
  }
@@ -2024,3 +2256,4 @@ $('#pixels').onclick=finishIntro
 document.addEventListener('pointermove',()=>{if(page==='home'&&!resting)resetIdle()},{passive:true})
 document.addEventListener('visibilitychange',resetIdle)
 setPower(false)
+if(location.hash==='#portfolio')setPower(true,true)
