@@ -115,3 +115,68 @@ function drawRobot(t,time,{box,dot,sprite,mint}){
   if(u)box(px-1,py+2,1,2,white)
  }
 }
+
+// Small cartridge illustrations. Draw at native pixel resolution.
+function drawContact(c,i,selected){
+ const g=c.getContext('2d')
+ const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)}
+ const ink='#19172e',paper='#fff1d5',mint='#78ffd2',blue='#8eb1ff'
+ const lift=selected?4:0
+ g.clearRect(0,0,32,30)
+ if(!i){
+  box(2,11,28,17,'#418b95')
+  for(let j=0;j<10;j++)box(15-j,2+j,2+j*2,1,selected?'#4db6ae':'transparent')
+  box(5,11-lift*2,22,15,paper)
+  box(12,14-lift*2,3,3,'#ff8198');box(17,14-lift*2,3,3,'#ff8198')
+  for(let j=0;j<4;j++)box(12+j,16+j-lift*2,8-j*2,1,'#ff8198')
+  for(let j=0;j<14;j++){
+   const y=10+Math.floor(j*.67)
+   box(2+j,y,1,26-y,mint);box(29-j,y,1,26-y,mint)
+   if(!selected){
+    box(2+j,10,1,y-8,ink);box(29-j,10,1,y-8,ink)
+    box(2+j,10,1,y-10,mint);box(29-j,10,1,y-10,mint)
+   }
+  }
+ }else{
+  box(5,8,22,21,'#69559e');box(5,7,22,20,blue)
+  box(7,6-lift,18,17+lift,paper)
+  box(9,8-lift,5,5,'#ed879a');box(16,9-lift,7,1,ink);box(16,11-lift,5,1,ink)
+  for(let j=15-lift;j<22;j+=3)box(9,j,j>=19?10:14,1,'#8279a3')
+ }
+}
+function drawRecord(c,t){
+ const g=c.getContext('2d')
+ const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)}
+ g.clearRect(0,0,86,94)
+ const phase=t*1.4
+ for(let y=-38;y<=38;y++){
+  const w=Math.floor(Math.sqrt(38*38-y*y))
+  box(42-w,43+y,2*w+1,1,'#0d0c21')
+  box(42-w,40+y,2*w+1,1,'#8a75bf')
+ }
+ for(let y=-37;y<=37;y++){
+  for(let x=-37;x<=37;x++){
+   const r=Math.round(Math.hypot(x,y))
+   if(r>37)continue
+   const angle=Math.atan2(y,x)
+   const light=Math.cos(2*angle+1+.18*Math.sin(phase))
+   let color=light>.94?'#60558f':light>.77?'#433b70':'#241f43'
+   if(r%4===0||r>35)color='#15132e'
+   if(r<15)color='#101027'
+   if(r<13){
+    color=y<0?'#f4869e':'#955aa1'
+    if(x*x+(y+3)**2<34)color='#ffdb89'
+    if(y>=Math.round(2+2*Math.cos(.4*x)))color='#563e82'
+    if(y>=Math.round(6+2*Math.sin(.32*x)))color='#302658'
+    if(r<=2)color='#fff2d7'
+   }
+   if(r===33&&Math.cos(angle-phase)>.987)color='#c8b6ff'
+   box(42+x,40+y,1,1,color)
+  }
+ }
+ // Decorative meter, independent of Spotify's playback state.
+ for(let j=0;j<17;j++){
+  const height=Math.round(2+1.2*Math.sin(j*1.4+t*4)+.8*Math.cos(t*3-j))
+  for(let k=0;k<=height;k++)box(9+j*4,92-2*k,3,1,k===4?'#ffac91':'#78ffd2')
+ }
+}

@@ -18,15 +18,30 @@ test('leaves external URLs alone and rejects missing versions',()=>{
   assert.equal(versionAssets(external,'v2.0.0'), external)
   assert.throws(()=>versionAssets(html,''), /release tag/)
 })
-test('Pages ships both versioned game thumbnails',t=>{
+test('Pages ships the patch archive and both versioned game thumbnails',t=>{
   const path = require('node:path')
   const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'pocketwave-pages-'))
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
   const output = path.join(root,'site')
   require('node:child_process').execFileSync(process.execPath,['.github/prepare-pages.js','v1.2.3',output])
   const page = fs.readFileSync(path.join(output,'index.html'),'utf8')
+  assert.deepEqual(fs.readFileSync(path.join(output,'CHANGELOG.md')),fs.readFileSync('CHANGELOG.md'))
   for(const file of ['spacedorito.png','chill-fishing.png']){
     assert.ok(page.includes('src="'+file+'?v=1.2.3"'))
     assert.deepEqual(fs.readFileSync(path.join(output,file)),fs.readFileSync(file))
   }
+})
+
+test('handheld reader preserves every title, date, summary and categorized bullet',()=>{
+  const source=fs.readFileSync(require.resolve('../main.js'),'utf8')
+  const parse=require('node:vm').runInNewContext(source+'\nparsePatchNotes')
+  const archive=fs.readFileSync('CHANGELOG.md','utf8')
+  const notes=parse(archive)
+  const entries=notes.map(({version,title,date,summary,sections})=>[
+    '## Patch '+version+' — '+title+' — '+date,
+    summary,
+    ...sections.flatMap(({name,bullets})=>['### '+name,bullets.map(line=>'- '+line).join('\n')])
+  ].join('\n\n'))
+  assert.equal('# Pocketwave CJ-01\n\n'+entries.join('\n\n')+'\n',archive)
+  assert.throws(()=>parse('<html>Not found</html>'),/Missing patch notes/)
 })
