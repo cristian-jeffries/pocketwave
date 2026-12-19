@@ -1,3 +1,4 @@
+import {Vector3} from 'three'
 import {palette,sample,shotsFor} from './reveal.mjs'
 import {build,finishes} from './model.mjs'
 import {createScene} from './scene.mjs'
@@ -5,7 +6,10 @@ import {createScene} from './scene.mjs'
 const canvas=document.querySelector('canvas')
 canvas.addEventListener('webglcontextlost',()=>location.replace('handheld.html'))
 
-const requested=new URLSearchParams(location.search).get('finish')
+const finishKey='pocketwave.finish'
+let saved=''
+try{saved=localStorage.getItem(finishKey)}catch{}
+const requested=new URLSearchParams(location.search).get('finish')||saved
 const preset=finishes.findIndex(([name])=>name.toLowerCase()===requested)
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let savedMotion=false
@@ -46,7 +50,7 @@ function navigatePicker(){
  window.addEventListener('keydown',key)
  requestAnimationFrame(poll)
 }
-const color=preset>=0?preset:await new Promise(resolve=>{
+let color=preset>=0?preset:await new Promise(resolve=>{
  palette(async (index,name,button)=>{
   const picker=document.querySelector('main')
   if(picker.inert)return
@@ -59,10 +63,14 @@ const color=preset>=0?preset:await new Promise(resolve=>{
     delay:100,duration:420,easing:'ease-in-out',fill:'forwards'
    }).finished
   }
+  remember(index)
   resolve(index)
  })
  navigatePicker()
 })
+function remember(index){
+ try{localStorage.setItem(finishKey,finishes[index][0].toLowerCase())}catch{}
+}
 document.body.replaceChildren(canvas)
 document.body.style.setProperty('--light',finishes[color][1])
 const {scene,camera,renderer,bounce}=createScene(canvas)
@@ -70,7 +78,7 @@ const portrait=matchMedia('(max-aspect-ratio: 11/10)')
 const models=new Map()
 let model,raf,distance,shots
 let mounted=false
-let showcasing=!reduced.matches
+let showcasing=preset<0&&!reduced.matches
 window.addEventListener('resize',resize)
 resize()
 if(showcasing)await showcase()
@@ -146,9 +154,14 @@ style.textContent=`
  .device main,.device .rail,.device .system,.device .dpad,.device .ab,.device .bezel{
   display:contents!important;visibility:hidden
  }
+ .device.off{cursor:grab;touch-action:none;user-select:none}
+ .device.off.dragging{cursor:grabbing}
+ .device.off.inspecting #lcd{visibility:hidden}
+ .device.off [data-key]:disabled{pointer-events:none!important}
  .device #lcd{visibility:visible;box-shadow:none;inset:auto}
  .device :is(#power,[data-key]){
   all:unset!important;position:absolute!important;visibility:visible!important;
+  -webkit-tap-highlight-color:transparent!important;
   color:transparent!important;cursor:pointer!important;touch-action:none!important;
   z-index:10!important;user-select:none!important
  }
@@ -158,6 +171,104 @@ style.textContent=`
 `
 doc.head.append(style)
 
+const shell=doc.querySelector('.device')
+let drag,aligning=false,pendingPower,yaw=0,tilt=0
+const off=()=>power.getAttribute('aria-checked')==='false'
+const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle))
+function pose(){
+ const {device,w,h,targets}=model
+ device.rotation.set(tilt,yaw,0,'YXZ')
+ const inspecting=!!(yaw||tilt)
+ shell.classList.toggle('inspecting',inspecting)
+ device.updateMatrixWorld()
+ // Fit the rotated shell in the view frustum, including the raised shoulders.
+ camera.position.z=distance
+ if(inspecting){
+  const slope=Math.tan(camera.fov*Math.PI/360)
+  for(const x of [-w/2,w/2])for(const y of [-h/2,h/2+.2])for(const z of [-.48,.54]){
+   const point=new Vector3(x,y,z).applyMatrix4(device.matrixWorld)
+   const extent=Math.max(Math.abs(point.x)/camera.aspect,Math.abs(point.y))
+   camera.position.z=Math.max(camera.position.z,point.z+extent/(.98*slope))
+  }
+ }
+ camera.updateMatrixWorld()
+ // Project the switch endpoints so the hit area follows its angle and depth.
+ const [x,y,z,,height]=targets.power
+ const project=offset=>new Vector3(x,y+offset,z).applyMatrix4(device.matrixWorld).project(camera)
+ const top=project(height/2),bottom=project(-height/2)
+ const targetWidth=Math.max(40,Math.abs(top.x-bottom.x)*innerWidth/2+24)
+ const targetHeight=Math.max(44,Math.abs(top.y-bottom.y)*innerHeight/2)
+ const rect={
+  left:(2+top.x+bottom.x)*innerWidth/4-targetWidth/2,
+  top:(2-top.y-bottom.y)*innerHeight/4-targetHeight/2,
+  width:targetWidth,height:targetHeight
+ }
+ for(const [key,value] of Object.entries(rect))power.style.setProperty(key,value+'px','important')
+ // Don't turn an occluded switch into a hidden target on the face of the LCD.
+ power.style.setProperty('pointer-events',Math.sin(yaw)>.28?'none':'auto','important')
+ invalidate()
+}
+function align(done){
+ if(aligning){if(done)pendingPower=done;return true}
+ drag=null
+ shell.classList.remove('dragging')
+ if(!yaw&&!tilt)return false
+ aligning=true
+ pendingPower=done
+ const start=performance.now(),fromYaw=yaw,fromTilt=tilt
+ const duration=360+180*Math.abs(yaw)/Math.PI
+ function step(now){
+  const t=reduced.matches?1:Math.min(1,Math.max(0,(now-start)/duration))
+  const remaining=1-t*t*(3-2*t)
+  yaw=fromYaw*remaining
+  tilt=fromTilt*remaining
+  pose()
+  if(t<1)requestAnimationFrame(step)
+  else{
+   aligning=false
+   const boot=pendingPower
+   pendingPower=null
+   boot?.()
+  }
+ }
+ requestAnimationFrame(step)
+ return true
+}
+frame.contentWindow.pocketwaveShell={
+ set reduced(value){savedMotion=value},
+ get name(){return finishes[color][0]},
+ cycle(delta){
+  color=(color+delta+finishes.length)%finishes.length
+  remember(color)
+  model.finish(color)
+  document.body.style.setProperty('--light',finishes[color][1])
+  invalidate()
+ },
+ align
+}
+shell.addEventListener('pointerdown',e=>{
+ if(!off()||aligning||drag||!e.isPrimary||e.button!==0||power.contains(e.target)||lcd.classList.contains('powerDown'))return
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,tilt}
+ shell.setPointerCapture(e.pointerId)
+ shell.classList.add('dragging')
+})
+shell.addEventListener('pointermove',e=>{
+ if(drag?.id!==e.pointerId)return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ if(!drag.moved&&Math.hypot(dx,dy)<4)return
+ drag.moved=true
+ yaw=wrap(drag.yaw+dx*2*Math.PI/innerWidth)
+ tilt=Math.max(-1.35,Math.min(1.35,drag.tilt+dy*Math.PI/innerHeight))
+ pose()
+})
+shell.addEventListener('pointerup',e=>{
+ if(drag?.id===e.pointerId&&!drag.moved)align()
+})
+shell.addEventListener('lostpointercapture',e=>{
+ if(drag?.id!==e.pointerId)return
+ drag=null
+ shell.classList.remove('dragging')
+})
 function draw(){
  raf=0
  const held=new Set(Object.keys(controls).filter(k=>controls[k].classList.contains('hit')))
@@ -203,8 +314,8 @@ function resize(){
   if(node===lcd)node.style.borderRadius=.096*scale+'px'
  }
  place(lcd,model.display)
- for(const [key,target] of Object.entries(model.targets))place(controls[key],target)
- invalidate()
+ for(const [key,target] of Object.entries(model.targets))if(key!=='power')place(controls[key],target)
+ pose()
 }
 const observer=new MutationObserver(invalidate)
 for(const node of Object.values(controls))observer.observe(node,{attributes:true,attributeFilter:['class','aria-checked']})

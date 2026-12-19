@@ -1,5 +1,27 @@
 # Pocketwave CJ-01
 
+## Patch 1.5.0 — Saved colors and handheld rotation — December 19, 2026
+
+Pocketwave remembers your color in this browser and skips the showcase on return visits. You can now turn the handheld around before switching it on.
+
+### Interface
+
+- Added a Color option in Settings to change the finish instantly.
+
+### Controls
+
+- Added the option to drag the handheld to rotate it while powered off.
+- Added a shortcut to face forward again with a tap on the shell.
+
+### Design
+
+- Updated the handheld to turn toward you before powering on.
+- Removed the dark flash when tapping controls on mobile.
+
+### Audio
+
+- Improved Sound Lab playback when the iPhone ringer is off.
+
 ## Patch 1.4.0 — Choose your 3D handheld — December 18, 2026
 
 Pick a finish and watch your handheld turn into position. Skip the showcase if you’re ready to power on.

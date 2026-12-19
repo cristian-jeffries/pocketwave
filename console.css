@@ -1,4 +1,4 @@
-*{box-sizing:border-box} [hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent} [hidden]{display:none!important}
 :root{--mint:#7effcf;--pet:var(--mint);color-scheme:dark}
 body{margin:0;background:radial-gradient(ellipse at 49% 43%,#34235d,#15122b 62%,#090916);height:100vh;height:100dvh;display:grid;place-items:center;font:16px Arial,sans-serif;color:#fff9ee;overflow:hidden}
 button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;background:none;padding:0;border:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -474,6 +474,7 @@ main{z-index:1}
 
 /* Handheld preferences and input reference */
 .settingsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,1fr) 1.3fr;height:100%;gap:0 3cqw;font:bold min(1.05em,5.1cqh) monospace}
+.settingsList.withFinish{grid-template-rows:repeat(5,1fr) 1.3fr}
 .setting{display:flex;align-items:center;gap:1em;text-align:left;padding:0 1em;color:#e3e0f2;position:relative}
 .setting canvas{width:1.55em;flex:none}
 .setting:has(span){grid-column:1/-1;border-bottom:1px solid #aaa1ff25}
