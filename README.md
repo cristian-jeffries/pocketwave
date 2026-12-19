@@ -4,6 +4,8 @@
 
 I’m Cristian Jeffries, a UI/UX designer, frontend developer and musician. I built Pocketwave as a handheld you can play in a browser. The screen is my portfolio, and the controls work all the way from the title screen to a 16-step synthesizer.
 
+Choose Original, Crimson, Graphite or Glacier. Use Left/Right and Enter or gamepad A to choose without a pointer. Watch the 3D reveal or select **Skip** to go straight to the powered-off handheld. Reload to choose again. Reduced motion skips the reveal. The [classic handheld](handheld.html) is also available if WebGL is unavailable.
+
 Switch on the handheld using the power switch beside the blinking red light, **P** on a keyboard or Start on a connected gamepad. The light stays red while powered on. Switching off stops playback and keeps your patterns until you reload.
 
 PW plays in full. During CJ Studios, A or B jumps to the shooting star. Wait for the sunset title screen before pressing another button.
@@ -56,7 +58,8 @@ Open [localhost:8000](http://localhost:8000/). The site uses plain HTML, CSS, Ca
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Handheld structure, display and controls |
+| `index.html`, `device/` | Finish selection, 3D model, showcase and control alignment. Local previews load Three.js from jsDelivr. Pages serves a verified copy alongside the site. |
+| `handheld.html` | Handheld structure, display and controls |
 | `console.css` | Shell materials, screen layouts, motion and responsive styles |
 | `art.js` | Pixel scenery and project illustrations |
 | `main.js` | Project descriptions, tools and demo links |

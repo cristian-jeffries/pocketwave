@@ -1,5 +1,22 @@
 # Pocketwave CJ-01
 
+## Patch 1.4.0 — Choose your 3D handheld — December 18, 2026
+
+Pick a finish and watch your handheld turn into position. Skip the showcase if you’re ready to power on.
+
+### Interface
+
+- Added four finishes to choose from before startup.
+
+### Design
+
+- Added a 3D showcase that ends on the playable handheld.
+- Updated the buttons and D-pad lights to match each finish.
+
+### Accessibility
+
+- Added a classic handheld fallback for browsers without 3D support.
+
 ## Patch 1.3.0 — D-pad navigation and haptics — December 18, 2026
 
 You can now explore more of Pocketwave without touching the screen. Press Up from the first row to reach tabs and header buttons, then Down to return to your selection.
