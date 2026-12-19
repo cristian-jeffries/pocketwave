@@ -1,5 +1,16 @@
 # Pocketwave CJ-01
 
+## Patch 1.2.1 — Underwater startup — December 18, 2026
+
+Power on Pocketwave to see the PW logo drift through shafts of light as it fills with water.
+
+### Design
+
+- Added a mint flash that opens into a deep blue scene with rising bubbles.
+- Updated the PW letters with shaded sides and a ripple that pushes bubbles outward.
+- Updated the CJ Studios letters to land in staggered bursts with heavier impacts.
+- Added purple cartridge frames to the Projects grid to match the carousel.
+
 ## Patch 1.2.0 — Project and music libraries — December 18, 2026
 
 Browse projects and music by flipping through covers or scanning a grid. Open a cartridge to see what I built, or pick a track to hear a Spotify preview.
