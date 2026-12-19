@@ -762,16 +762,26 @@ frame(0);draw()
 // Contact time, travel time, starting offsets and spin for each letter.
 // Center first, then interleave side strikes with the heavier initials.
 const studioSprites=new Map()
+// D lands alone, U/I and T/O arrive in pairs, then the two bookends.
 const studioEntries=[
- [1040,250,-106,-29,-.32], // S
- [740,295,-128,-72,-.75],  // T
- [510,280,-82,143,.58],    // U
- [365,365,18,-238,.45],    // D
- [630,290,78,-223,-.65],   // I
- [865,315,64,143,-.55],    // O
- [1140,225,104,-12,.31]    // S
+ [1010,245,-116,-14,-.32], // S
+ [805,365,-128,-105,-.75], // T
+ [535,305,-82,143,.58],    // U
+ [305,305,18,-238,.45],    // D
+ [610,245,56,-223,-.65],   // I
+ [865,285,97,143,-.55],    // O
+ [1210,330,117,-43,.31]    // S
 ]
-function drawStudioLogo(ctx,t){
+// Hold briefly on the three heavy contacts.
+const strikeRate=1.05
+const impactStops=[[940,38],[1320,55],[1510,48]]
+const studioSettled=1780/strikeRate+impactStops.reduce((sum,[,hold])=>sum+hold,0)
+function drawStudioLogo(ctx,elapsed){
+ let t=elapsed*strikeRate
+ for(const [hit,hold] of impactStops){
+  if(t<=hit)break
+  t=Math.max(hit,t-hold*strikeRate)
+ }
  const colors=['#ff849b','#ffb060','#ffe581','#7ff5bc','#68dafa','#aaa0ff','#f995da']
  const initials=[
   [0x3e,0x7f,0x63,0x60,0x60,0x63,0x7f,0x3e],
@@ -786,7 +796,7 @@ function drawStudioLogo(ctx,t){
  }
  // Keep some launch speed, then accelerate into the strike.
  function travel(u){
-  return .3*u+.7*u*u
+  return .22*u+.78*u**3
  }
  function pose(rows,size,x,y,angle,color,depth){
   // Rotate a single rasterized letter so adjoining pixels never show seams.
@@ -850,9 +860,9 @@ function drawStudioLogo(ctx,t){
  // The C initially lands one notch too far right. J drives both left,
  // then the pair drops the last few pixels onto the base.
  const slide=Math.max(0,Math.min(1,(t-1320)/82))
- const offset=13*(1-slide)**2-4*kick(t-1402)
+ const offset=22*(1-slide)**2-8*kick(t-1402)
  const hop=Math.max(0,Math.min(1,(t-1320)/190))
- const lift=4*(1-hop)+4*hop*(1-hop)*9
+ const lift=4*(1-hop)+4*hop*(1-hop)*15
  const seat=4*(1-Math.max(0,Math.min(1,(t-1510)/130)))
  for(const [i,[hit,duration,dx,dy,spin]] of studioEntries.entries()){
   const age=t-hit
@@ -867,15 +877,15 @@ function drawStudioLogo(ctx,t){
    const distance=Math.abs(i-j)
    if(when<=hit||distance>2)continue
    // Only seated neighbors take a hit. One more block feels a faint tap.
-   const impulse=distance===1?7*kick(t-when,120):1.3*kick(t-when-25,100)
+   const impulse=distance===1?11*kick(t-when,145):1.7*kick(t-when-25,100)
    shove+=Math.sign(i-j)*impulse
   }
   // The offset C lands over T/U/D. The final pair straddles the D.
-  const firstHit=kick(t-940,150)*[0,4,7,3,0,0,0][i]
-  const shock=kick(t-1510,165)*[1,6,5,0,5,6,1][i]
+  const firstHit=kick(t-940,150)*[0,7,12,5,0,0,0][i]
+  const shock=kick(t-1510,165)*[2,10,9,0,9,10,2][i]
   const x=50+21*i+dx*(1-progress)+contact+shove
   const y=195+dy*(1-progress)-duration*.22*u*(1-u)
-   +Math.sign(dy)*kick(age,120)*5+shock+firstHit
+   +Math.sign(dy)*kick(age,135)*8+shock+firstHit
   const tilt=Math.abs(shove)>1?shove*.018:0
   pose(rows,3,x,y,spin*(1-progress)+tilt,colors[i],3)
   sparks(58+21*i,215,age,2)
@@ -886,8 +896,8 @@ function drawStudioLogo(ctx,t){
   const u=Math.min(1,1+age/duration)
   const remaining=1-travel(u)
   const dx=i?137:-150,dy=i?-50:-192
-  const x=47+76*i+offset+dx*remaining+(i?6*collision-6*(1-slide):7*cHit)
-  const y=105+seat-lift+dy*remaining-(i?46:160)*u*(1-u)+6*slam-(i?3*collision:9*cHit)
+  const x=47+76*i+offset+dx*remaining+(i?10*collision-6*(1-slide):11*cHit)
+  const y=105+seat-lift+dy*remaining-(i?46:160)*u*(1-u)+10*slam-(i?5*collision:13*cHit)
   const angle=(i ? .27 : -.44)*remaining+(i ? .05 : -.04)*collision+.06*(i?0:cHit)
   pose(initials[i],10,x,y,angle,i?'#ff9c72':'#65f6cf',6)
   if(i){
@@ -897,7 +907,7 @@ function drawStudioLogo(ctx,t){
  }
  // Layer the entire trail between C and J so it disappears under the J.
  drawInitial(0)
- drawStudioStar(ctx,(t-starStart)/720)
+ drawStudioStar(ctx,(elapsed-starStart)/720)
  drawInitial(1)
 }
 
@@ -940,7 +950,7 @@ function ready(){
  $('#title').hidden=false
  startSunset()
 }
-const starStart=1850
+const starStart=studioSettled+70
 let requestStar=false
 function studioIntro(drawLoader){
  if(page!=='boot')return
@@ -957,7 +967,7 @@ function studioIntro(drawLoader){
   }
   const elapsed=now-start
   const t=elapsed-fadeOut-blackHold
-  const fadeStart=(still.matches?0:1780)+1450
+  const fadeStart=(still.matches?0:studioSettled)+1450
   if(t<0){
    if(elapsed<fadeOut){
     drawLoader(now)
@@ -970,7 +980,7 @@ function studioIntro(drawLoader){
   logo.hidden=false
   if(t>=fadeStart+(still.matches?0:350))return ready()
   try{
-   drawStudioLogo(ctx,still.matches?1780:t)
+   drawStudioLogo(ctx,still.matches?studioSettled:t)
   }catch(error){
    console.error('CJ Studios intro skipped',error)
    return ready()
@@ -1093,20 +1103,125 @@ function drawWaterLogo(ctx,progress,waterPlan,solid){
  ctx.strokeText('PW',x,y)
  ctx.restore()
 }
-function startLoader(){
+// Paint the filled face separately so the sidewalls stay dark as the water rises.
+function floatLogo(ctx,face,{time,rays,w,h}){
+ const x=2.8*Math.sin(time*1.65),y=4.3*Math.sin(time*2.2-.8)
+ const depth=5+2*Math.sin(time*1.45)
+ const scale=h*.4/ctx.canvas.width
+ ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
+ ctx.save()
+ ctx.translate(ctx.canvas.width/2+x,ctx.canvas.height/2+y)
+ ctx.rotate(.039*Math.sin(time*1.8))
+ ctx.transform(1,.018*Math.cos(time*1.45),-.035*Math.sin(time*1.45),1,0,0)
+ ctx.imageSmoothingEnabled=false
+ for(let i=9;i>0;i--)ctx.drawImage(face,-64+i*depth/9,-48+i)
+ ctx.globalCompositeOperation='source-atop'
+ const side=ctx.createLinearGradient(0,-35,0,44)
+ side.addColorStop(0,'#349698')
+ side.addColorStop(.7,'#17546a')
+ side.addColorStop(1,'#0a334c')
+ ctx.fillStyle=side
+ ctx.fillRect(-80,-60,160,120)
+ ctx.globalCompositeOperation='source-over'
+ ctx.drawImage(face,-64,-48)
+ ctx.globalCompositeOperation='source-atop'
+ const bevel=ctx.createLinearGradient(0,-36,0,36)
+ bevel.addColorStop(0,'#bfffff55')
+ bevel.addColorStop(.45,'#77faff00')
+ bevel.addColorStop(1,'#07385a33')
+ ctx.fillStyle=bevel
+ ctx.fillRect(-64,-48,128,96)
+ ctx.restore()
+ // Project the ocean's actual light shafts onto the moving silhouette.
+ ctx.save()
+ ctx.globalCompositeOperation='source-atop'
+ ctx.translate(ctx.canvas.width/2,ctx.canvas.height/2)
+ ctx.scale(1/scale,1/scale)
+ ctx.translate(-w/2,-h/2)
+ ctx.fillStyle='#d3fff83d'
+ ctx.fill(rays)
+ ctx.restore()
+}
+// A single pixel layer runs from the first LCD pulse through the PW fade.
+function lightScreen(){
+ const ocean=$('#ocean'),ctx=ocean.getContext('2d'),start=performance.now()
+ const bubbles=Array.from({length:52},(_,i)=>({
+  x:Math.random(),y:Math.random(),speed:9+Math.random()*17,r:i%9===0?3:i%4===0?2:1
+ }))
+ $('#launch').classList.add('warming')
+ $('#boot').hidden=false
+ function drawOcean(now,age){
+  const h=180,w=Math.round(h*lcd.clientWidth/(lcd.clientHeight||1))
+  if(ocean.width!==w||ocean.height!==h){ocean.width=w;ocean.height=h}
+  ctx.clearRect(0,0,w,h)
+  const time=still.matches?0:(now-start)/1000
+  const light=ctx.createLinearGradient(0,0,0,h*.8)
+  light.addColorStop(0,'#8affee30')
+  light.addColorStop(1,'#75eaff00')
+  const rays=new Path2D()
+  for(let i=0;i<12;i++){
+   const x=w*(i+.45)/12+7*Math.sin(i*5+time*.6)
+   const drift=(x-w*.58)*.55-28+6*Math.cos(time+i)
+   const width=3+(i*13)%23
+   rays.moveTo(x,0);rays.lineTo(x+width,0)
+   rays.lineTo(x+drift+width*2,h);rays.lineTo(x+drift,h)
+   rays.closePath()
+  }
+  ctx.fillStyle=light
+  ctx.fill(rays)
+  const wave=still.matches?0:Math.min(1,age/950)
+  const radius=16+125*(1-(1-wave)**2)
+  if(wave>0&&wave<1){
+   for(const gap of [0,7]){
+    ctx.strokeStyle='rgba(131,255,239,'+(1-wave)*(gap ? .16 : .42)+')'
+    ctx.beginPath();ctx.arc(w/2,h/2,radius-gap,0,Math.PI*2);ctx.stroke()
+   }
+  }
+  for(const b of bubbles){
+   const x=b.x*w+3*Math.sin(time*2+b.y*28),y=h-((b.y*h+time*b.speed)%h)
+   const dx=x-w/2,dy=y-h/2,d=Math.hypot(dx,dy)
+   const push=wave>0?10*(1-wave)*Math.exp(-(((d-radius)/19)**2))/Math.max(d,1):0
+   const px=Math.round(x+dx*push),py=Math.round(y+dy*push),r=b.r
+   ctx.globalAlpha=Math.min(1,Math.abs(dx)/(w*.24)+Math.abs(dy)/70)*(.14+r*.13)
+   ctx.fillStyle='#8deeea'
+   if(r>1){
+    ctx.strokeStyle='#65cfdc'
+    ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.stroke()
+    ctx.fillRect(px-r+1,py-r+1,2,1)
+   }else ctx.fillRect(px,py,1,1)
+  }
+  ctx.globalAlpha=1
+  return {time,rays,w,h}
+ }
+ function warm(now){
+  drawOcean(now,0)
+  if(!still.matches)introFrame=requestAnimationFrame(warm)
+ }
+ warm(start)
+ bootTimer=setTimeout(()=>{
+  cancelAnimationFrame(introFrame)
+  startLoader(drawOcean)
+ },1000)
+}
+function startLoader(drawOcean){
  const duration=2200+Math.floor(Math.random()*501)
  const fadeAt=duration+(still.matches?400:650)
  const waterPlan={phase:Math.random()*Math.PI*2}
+ const face=document.createElement('canvas')
+ face.width=128;face.height=96
+ const faceCtx=face.getContext('2d')
  const ctx=$('#waterLogo').getContext('2d'),start=performance.now()
  $('#launch').classList.remove('warming')
  $('#boot').hidden=false
  // The water level stops at the top, but the bubbles keep their own motion.
  function drawLoader(now){
   const elapsed=Math.max(0,now-start)
+  const scene=drawOcean(now,elapsed)
   const progress=still.matches?1:elapsed/duration
   // Blend for 200ms, leaving a brief solid frame before the fade.
   const solid=still.matches?1:Math.min(1,Math.max(0,(elapsed-fadeAt+300)/200))
-  drawWaterLogo(ctx,progress,waterPlan,solid)
+  drawWaterLogo(faceCtx,progress,waterPlan,solid)
+  floatLogo(ctx,face,scene)
  }
  function fill(now){
   if(page!=='boot')return
@@ -1161,8 +1276,7 @@ function setPower(on){
  $('.device').classList.toggle('off',!on)
  if(on){
   power.blur()
-  $('#launch').classList.add('warming')
-  bootTimer=setTimeout(startLoader,1000)
+  lightScreen()
  }
 }
 power.onclick=()=>setPower(page==='off')

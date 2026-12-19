@@ -15,7 +15,7 @@ main:after{inset:0;background:linear-gradient(120deg,#fff3,transparent 21%,trans
 .bezel{background:#1b182c;border-radius:2.6cqw;position:relative;margin:3.4% 0 4.2%;box-shadow:0 2px 1px #e3cfffad,0 -3px 0 #34255b,inset 0 0 0 4px #242135}
 .mark{position:absolute;bottom:1.7%;width:100%;text-align:center;color:#9993b9;font:bold 1cqw monospace}.mark span{color:var(--pet)}
 #lcd{position:absolute;inset:5% 3.5% 8%;border-radius:1.2cqw;overflow:hidden;container-type:size;background:#100e25;box-shadow:0 0 0 4px #0c0a16}
-#sky,#app,#launch,#title,#boot{position:absolute;inset:0;width:100%;height:100%}#launch{background:linear-gradient(transparent 70%,#100c2866)}#boot{display:grid;place-content:center;justify-items:center;gap:4cqh;font:bold 4cqh monospace;color:var(--mint)}#waterLogo{width:32cqh;filter:drop-shadow(0 .75cqh #365e70)}
+#sky,#app,#launch,#title,#boot{position:absolute;inset:0;width:100%;height:100%}#launch{background:linear-gradient(transparent 70%,#100c2866)}#boot{display:grid;place-content:center;justify-items:center;gap:4cqh;font:bold 4cqh monospace;color:var(--mint)}#waterLogo{width:40cqh}
 #title{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 44% 9cqh 0}
 .wisps{position:absolute;top:15%;left:6%;width:44%;aspect-ratio:152/55}
 
@@ -305,16 +305,23 @@ main{z-index:1}
 #display{position:absolute;inset:0;isolation:isolate;background:#100e25}
 .off #lcd{background:linear-gradient(140deg,#181825,#0b0b13 55%,#12111d)}
 .off #lcd:not(.powerDown)>*{display:none}
-#launch.warming,#boot{background:radial-gradient(ellipse at center,#292942,#1b1b33 76%,#141429)}
-#boot{isolation:isolate}
+#boot{isolation:isolate;background:radial-gradient(ellipse 85% 115% at 42% -22%,#207e95,#103958 48%,#091937 79%,#060e24)}
+#ocean,#boot:after{position:absolute;inset:0;height:100%;width:100%;pointer-events:none}
+#ocean{z-index:-1}
+#boot:after{content:"";background:repeating-linear-gradient(transparent 0 2px,#010a2017 2px 3px)}
+.warming #waterLogo{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
- #launch.warming:after,#boot:before{content:"";position:absolute;inset:0;background:#0b0b13;opacity:.15}
- #launch.warming:after{animation:backlight 1s ease-out both}
- #boot:before{z-index:-1}
- #waterLogo{animation:loaderIn .38s ease-out both}
+ #boot{animation:lcdOpen .46s ease-out both}
+ #boot:before{content:"";position:absolute;inset:0;opacity:0;background:#aefff0;animation:lcdPulse .46s ease-out both}
+ #launch:not(.warming) #waterLogo{animation:loaderIn .29s ease-out both}
 }
-@keyframes loaderIn{from{opacity:0}to{opacity:1}}
-@keyframes backlight{0%{opacity:1}22%{opacity:0}40%,100%{opacity:.15}}
+@keyframes lcdOpen{
+ 0%{clip-path:inset(49.7% 48%)}
+ 25%{clip-path:inset(49.5% 0)}
+ 62%,100%{clip-path:inset(0)}
+}
+@keyframes lcdPulse{0%,24%{opacity:1}36%{opacity:.32}100%{opacity:0}}
+@keyframes loaderIn{from{opacity:0;transform:scale(.91)}65%{opacity:1;transform:scale(1.035)}to{transform:scale(1)}}
 /* A wide transparent hit area straddles the seam. Only the ribbed edge is visible. */
 #power{--edge:2cqw;position:absolute;z-index:2;top:19%;right:calc(-1 * var(--edge));width:max(44px,4.5cqw);height:max(48px,14%);color:#f4efff;cursor:pointer}
 #power:before,.slider{position:absolute;right:0;width:var(--edge);border-radius:0 calc(var(--edge)*.42) calc(var(--edge)*.42) 0}
@@ -358,8 +365,9 @@ main{z-index:1}
 .carousel{grid-template-rows:minmax(0,1fr) auto;padding:3cqh 0 4cqh;gap:2.6cqh}
 .carousel .rack{place-items:center;grid-template:100% / 100%;touch-action:pan-y}
 .carousel .entry{grid-area:1/1;width:min(60cqw,69cqh);height:96%;padding:1.6cqh 1.6cqh 4cqh;border-radius:2.6cqh;transform:translateX(calc(var(--step)*92%)) scale(.76);opacity:.47}
-.carousel .entry:before,.cartridge:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(135deg,#675b98,#3e365e 60%);box-shadow:inset 0 2px #9a90bb,0 .85cqh #100e21}
-.carousel .entry:after,.cartridge:after{content:"";position:absolute;bottom:1.25cqh;height:1.45cqh;left:42%;right:42%;background:repeating-linear-gradient(90deg,#241e3e 0 2px,transparent 2px 4px)}
+.carousel .entry:before,.cartridge:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit}
+.carousel .entry:before,.cartridge:before,.work .grid .cover{background:linear-gradient(135deg,#675b98,#3e365e 60%);box-shadow:inset 0 2px #9a90bb,0 .85cqh #100e21}
+.carousel .entry:after,.cartridge:after,.work .grid .cover:after{content:"";position:absolute;bottom:1.25cqh;height:1.45cqh;left:42%;right:42%;background:repeating-linear-gradient(90deg,#241e3e 0 2px,transparent 2px 4px)}
 .carousel .cover{height:100%}
 .carousel .entry.on{z-index:1;transform:translateX(0);opacity:1}
 .carousel .entry.on:before{box-shadow:inset 0 0 0 2px var(--mint),0 .85cqh #100e21,0 0 4cqh #78ffd21c}
@@ -385,6 +393,9 @@ main{z-index:1}
 .grid .entry{padding-top:var(--cursor-room);scroll-snap-align:start;outline-offset:-2px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:var(--label-gap);align-content:start;justify-items:center;text-wrap:balance}
 .grid .cover{width:100%;height:100%}
 .grid .cover :is(canvas,img){object-fit:cover}
+.work .grid .cover{padding:1cqh 1cqh 2.8cqh;border-radius:1.8cqh;box-shadow:inset 0 1px #9a90bb,0 .5cqh #100e21}
+.work .grid .cover:after{bottom:.9cqh;height:1cqh}
+.work .grid .cover :is(canvas,img){border-radius:.85cqh;background:#100e21}
 .grid .cover [data-game="space"]{object-position:center 27%}
 @media(aspect-ratio > 11/10){
  .work .grid .rack:has(.entry:nth-child(7)){grid-auto-rows:calc((100% - 6cqh)/3)}
