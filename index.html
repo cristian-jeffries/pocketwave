@@ -1,29 +1,26 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cristian Jeffries • Pocketwave CJ-01</title><link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg"><link rel="stylesheet" href="console.css"></head>
-<body><div class="device off"><button class="shoulder l" data-key="l" aria-label="Previous section">L</button><button class="shoulder r" data-key="r" aria-label="Next section">R</button><button id="power" role="switch" aria-checked="false" aria-label="Power" aria-keyshortcuts="P" title="Power (P)">
-<i class="slider"></i><i class="led"></i></button>
-<main aria-label="Cristian Jeffries handheld portfolio">
-<div class="internals" aria-hidden="true"></div><div class="rail left"><i class="screw"></i><div class="dpad" aria-label="Directional controls">
-<button data-key="up" aria-label="Up"></button><button data-key="left" aria-label="Left"></button><button data-key="right" aria-label="Right"></button><button data-key="down" aria-label="Down"></button></div><div class="system"><button data-key="select" aria-keyshortcuts="V" title="Select (V)">SELECT</button><button data-key="start" aria-keyshortcuts="S" title="Quick Access (S)">START</button></div></div>
-<div class="bezel">
-<article id="lcd" inert><div id="display">
-<canvas id="sky" aria-hidden="true"></canvas>
-<div id="launch" class="starting"><canvas id="studioLogo" hidden width="240" height="320" role="img" aria-label="CJ Studios"></canvas><div id="boot"><canvas id="ocean" aria-hidden="true"></canvas><canvas id="waterLogo" width="160" height="120" role="img" aria-label="PW">PW</canvas></div><button id="title" hidden aria-label="Press any button to start">
-<i class="wisps" aria-hidden="true"></i>
-<strong><canvas id="prompt">PRESS ANY BUTTON</canvas></strong></button></div>
-<section id="app" hidden><header><button id="path" title="Back"></button><small id="scaleLabel">C major</small><button id="layoutToggle" aria-keyshortcuts="V" aria-label="Switch to grid"></button><span id="shoulderHint"><b>L/R</b> <span></span></span></header>
-<div id="view"></div><div id="studio" hidden><div id="scopebox">
-<button id="prevTrack" aria-label="Previous track"></button>
-<div id="trackInfo" role="status"><span id="trackCount"></span><strong id="trackVoice"></strong></div>
-<canvas id="scope" width="360" height="92" aria-hidden="true"></canvas>
-<button id="nextTrack" aria-label="Next track"></button>
-<button id="addTrack" aria-label="Add blank track" title="Add blank track">+</button>
-<button id="mix" aria-controls="mixer" aria-label="Mixer" title="Mixer"></button></div>
-<div id="mixer" hidden role="group" aria-label="Track mixer"></div>
-<div id="pads"></div><div id="controls"><button id="play">Play</button><button id="clear">Clear</button><button id="reset">Reset</button><button id="tone">Filter</button></div><input hidden id="filter" type="range" value="65"></div>
-<span id="help" aria-live="polite"></span></section>
-<div id="priorScreen" inert aria-hidden="true"></div><div id="pullPanel" aria-hidden="true"></div><div id="pullCorners" aria-hidden="true"></div><canvas hidden id="pixels" aria-hidden="true"></canvas><button hidden id="rest">PRESS ANY BUTTON TO RESUME</button></div></article><div class="mark"><em>POCKET<span>WAVE</span></em>　CJ-01</div></div>
-<div class="rail right"><i class="screw"></i><div class="ab"><button data-key="b" aria-label="B, back">B</button><button data-key="a" aria-label="A, select">A</button></div><div class="speaker"></div></div>
-</main></div><template id="gameShots">
-<img data-game="fish" src="chill-fishing.png" alt="A fishing boat by the harbor below blue mountains">
-<img data-game="space" src="spacedorito.png" alt="SpaceDorito title screen with a rainbow logo and starfield">
-</template><script src="art.js"></script><script src="main.js"></script><script src="synth.js"></script><script src="game.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cristian Jeffries • Pocketwave CJ-01</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="device/device.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<main>
+ <canvas aria-hidden="true"></canvas>
+ <div id="intro"><small>POCKETWAVE　/　CJ-01</small><h1>Choose your color</h1><p>Pick a finish for your handheld.</p></div>
+ <div id="palette"></div>
+ <a id="fallback" href="handheld.html">Open the classic handheld</a>
+</main>
+<script type="module">
+import('./device/play.mjs').catch(error=>{
+ console.error(error)
+ location.replace('handheld.html')
+})
+</script>
+</body>
+</html>

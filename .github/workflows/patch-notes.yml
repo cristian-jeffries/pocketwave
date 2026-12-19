@@ -30,7 +30,9 @@ jobs:
       - name: Prepare versioned site
         env:
           TAG: ${{ steps.notes.outputs.tag }}
-        run: node .github/prepare-pages.js "$TAG" "$RUNNER_TEMP/site"
+        run: |
+          npm install --prefix "$RUNNER_TEMP/engine" --ignore-scripts --no-audit --no-fund three@0.170.0
+          node .github/prepare-pages.js "$TAG" "$RUNNER_TEMP/site" "$RUNNER_TEMP/engine/node_modules/three"
       - name: Upload site
         if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
