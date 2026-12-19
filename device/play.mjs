@@ -240,7 +240,53 @@ function align(done){
  requestAnimationFrame(step)
  return true
 }
+// Frame the top edge in model space so the card follows the slot in either orientation.
+function animateCard(action,image,click,done){
+ const eject=action==='eject'
+ const start=performance.now()
+ let id,clicked=false
+ const turns=[[0,0],[100,0],[690,1],[1320,1],[1950,0]]
+ // Press the seated chip inward, release the spring, then lift it clear.
+ const track=eject
+  ? [[0,-.5,0,0],[600,-.5,0,0],[700,-.59,0,0],[868,.78,0,0],
+     [952,.69,0,0],[1070,1.13,0,0],[1450,5.4,-.42,.26]]
+  : [[0,5.4,-.42,.26],[500,5.4,-.42,.26],[880,1.13,0,0],
+  [978,1.13,0,0],[1190,-.55,0,0],[1260,-.5,0,0]]
+ function finish(){
+  cancelAnimationFrame(id)
+  for(const item of models.values())item.chip.visible=false
+  model.device.position.set(0,-.1,0)
+  pose()
+  cancelAnimationFrame(raf)
+  draw()
+  frame.style.opacity='1'
+  done()
+ }
+ function step(now){
+  const t=Math.max(0,now-start)
+  if(t>=1950||reduced.matches){finish();return}
+  const [turn]=sample(turns,t)
+  const [rise,drift,angle]=sample(track,Math.min(t,track.at(-1)[0]))
+  const {device,chip,h}=model
+  model.labelCard(image)
+  device.rotation.set(.59*turn,-.4*turn,-.065*turn,'YXZ')
+  const center=new Vector3(0,h/2+.54,0).applyQuaternion(device.quaternion)
+  device.position.set(0,-.1,0).lerp(center.negate(),turn)
+  const close=Math.max(3.8,3.85/camera.aspect)/(2*Math.tan(camera.fov*Math.PI/360))
+  camera.position.z=distance+(close-distance)*turn
+  chip.visible=eject?t<1450:t>500
+  chip.position.set(drift,h/2+rise,0)
+  chip.rotation.set(0,angle,angle)
+  if(!clicked&&t>=(eject?700:1190)){clicked=true;click()}
+  invalidate()
+  id=requestAnimationFrame(step)
+ }
+ frame.style.opacity='0'
+ id=requestAnimationFrame(step)
+ return finish
+}
 frame.contentWindow.pocketwaveShell={
+ animateCard,
  set reduced(value){savedMotion=value},
  get name(){return finishes[color][0]},
  cycle(delta){
@@ -333,6 +379,7 @@ doc.addEventListener('pointermove',event=>{
 setInterval(()=>{
  if(!document.hidden&&!reduced.matches&&power.getAttribute('aria-checked')==='false')invalidate()
 },100)
+frame.contentWindow.theme()
 mounted=true
 resize()
 frame.style.opacity='1'

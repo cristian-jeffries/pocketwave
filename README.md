@@ -27,6 +27,12 @@ From the top row of a section, press **Up** to reach its tabs or header. Use **L
 - In **Contact / CV**, use L/R or the D-pad to choose Email or Résumé. Press A to open your email app or download the PDF. Press Select to copy the email address.
 - **Settings** saves the title chime, haptics, motion preference and screensaver delay in this browser when storage is available. Haptics defaults to On for short vibrations on supported phones and rumble on compatible gamepads. Unsupported browsers silently skip feedback. System follows your device’s motion preference. Reduced keeps the screensaver still. Use left/right to adjust a preference, or press A or tap the row to cycle values. Open Controls for the input guide or System info for the model, software version and patch notes. In Patch notes, use L/R or the on-screen arrows to browse releases. Scroll with Up/Down, touch or the mouse wheel. Unversioned local builds show “Local preview”.
 
+### Personalization
+
+Open **Settings → Customize** to choose a landscape, screen theme or system sounds. Auto follows local time. Dawn starts at 5 am, Day at 10 am, Sunset at 5 pm and Night at 8 pm. The Shell theme matches accents to the current finish. Glass and Arcade play short synthesized cues. Off silences those cues independently of the title chime, Sound Lab and games.
+
+**Settings → Awards** shows six achievements and their unlock conditions. Progress is local to this browser. Launching SpaceDorito tilts the handheld forward to show a thin game card sliding into the reader between L and R. Exit game tips the device forward again and pops the card out before returning to the project. The classic handheld uses an on-screen launch animation. Reduced motion skips cartridge animations.
+
 ## Controls
 
 L/R wraps within the current screen except in project and game details, where it stops at the first and last items. On the launcher, use A to open the highlighted app. In Music, L/R changes categories or switches tracks within a release with multiple songs.

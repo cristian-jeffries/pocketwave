@@ -153,6 +153,7 @@ for(let j=0;j<notes.length*steps;j++){
  pads.push(b);$('#pads').append(b)
 }
 function tick(){
+ if(!progress.has('layers')&&tracks.filter(t=>audible(t)&&t.volume&&t.pattern.some(Boolean)).length>=2)earn('layers')
  col=(col+1)%steps
  const time=audio.currentTime
  for(const track of tracks){

@@ -303,16 +303,120 @@ function icon(c,i,slider=22){
 
 const lcd=$('#lcd'),view=$('#view'),studio=$('#studio'),app=$('#app'),sky=$('#sky')
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
-const preferences={chime:true,haptics:true,reduced:false,idle:1}
+const themeColors={
+ Classic:['#7effcf','#211d3b','#121125','#302b52'],
+ Coral:['#ffac9f','#412238','#1b1128','#542c45'],
+ Solar:['#ffda7e','#392434','#190f1b','#532e34'],
+ Silver:['#dce6ff','#282d3d','#0e111a','#383f52'],
+ Glacier:['#99eaff','#183557','#0c1129','#22456a']
+}
+const styles={
+ theme:['Classic','Shell',...Object.keys(themeColors).slice(1)],
+ scenery:['Auto','Dawn','Day','Sunset','Night'],
+ sounds:['Glass','Arcade','Off']
+}
+function theme(){
+ const matched={Original:'Coral',Crimson:'Solar',Graphite:'Silver',Glacier:'Glacier'}
+ const name=preferences.theme==='Shell'?matched[window.pocketwaveShell?.name]||'Coral':preferences.theme
+ const values=themeColors[name]
+ for(const [i,key] of ['mint','shade','deep','surface'].entries())lcd.style.setProperty('--'+key,values[i])
+ lcd.style.setProperty('--pet',values[0])
+ lcd.dataset.theme=name
+}
+function scenery(){
+ return preferences.scenery==='Auto'?skyPeriod(new Date().getHours()):preferences.scenery
+}
+function landscapePreview(){
+ const c=$('.landscapePreview canvas')
+ if(!c)return
+ paint(c,'hero',0,-1,scenery())
+ $('.landscapePreview small').textContent=scenery()
+}
+const milestones=[
+ ['boot','First light','Switch on Pocketwave.',3],
+ ['project','Curious mind','Open a project.',0],
+ ['space','Launch day','Load SpaceDorito.',null],
+ ['layers','In the mix','Play two tracks with notes in Sound Lab.',1],
+ ['record','Crate digger','Open a release in Music.',2],
+ ['explorer','Explorer','Visit all six apps.',4]
+]
+const journalKey='pocketwave.achievements'
+const progress=new Set()
+try{
+ const saved=JSON.parse(localStorage.getItem(journalKey))
+ if(Array.isArray(saved))for(const id of saved)progress.add(id)
+}catch{}
+function earn(id){
+ if(progress.has(id))return
+ progress.add(id)
+ if(apps.every(([,key])=>progress.has('app-'+key)))progress.add('explorer')
+ try{localStorage.setItem(journalKey,JSON.stringify([...progress]))}catch{}
+}
+function showAwards(start){
+ const count=milestones.filter(([id])=>progress.has(id)).length
+ view.innerHTML='<div class="badges"></div><div class="badgeInfo" aria-live="polite"></div>'
+ const grid=$('.badges')
+ const items=milestones.map(([id,name,goal,art],i)=>{
+  const unlocked=progress.has(id)
+  const b=button(name,()=>focusOn(i))
+  b.className='badge'+(unlocked?' earned':'')
+  b.setAttribute('aria-label',name+' · '+(unlocked?'Unlocked':'Locked')+' · '+goal)
+  b.innerHTML='<canvas width="32" height="26" aria-hidden="true"></canvas><b>'+name+'</b>'
+  if(id==='space'||id==='boot'){
+   const g=b.firstChild.getContext('2d')
+   const pixels=id==='space'?
+    ['.....a.....','....aba....','....aba....','...abbba...','...accca...','..aabbbaa..','.abbbbbbaaa','aaabbbaaaaa','...a...a...','....ddd....','.....d.....']:
+    ['.....d.....','..b..d..b..','...b...b...','...........','....ddd....','...ddddd...','..ddddddd..','aadddddddaa','ccccccccccc','..aaaaaaa..','....ccc....']
+   pixels.forEach((line,y)=>[...line].forEach((ch,x)=>{
+    if(ch==='.')return
+    g.fillStyle=({a:'#b096ff',b:'#f9f1ff',c:'#72ffd9',d:'#ffb765'})[ch]
+    g.fillRect(5+x*2,2+y*2,2,2)
+   }))
+  }else icon(b.firstChild,art)
+  grid.append(b)
+  return b
+ })
+ $('#path').textContent='‹ ACHIEVEMENTS  '+count+'/'+items.length
+ bind([items.slice(0,3),items.slice(3)],start??0)
+}
+let soundContext,lastCue=-Infinity
+function cue(name){
+ if(preferences.sounds==='Off'||!window.AudioContext||document.hidden)return
+ const notes={move:[740],ok:[660,990],back:[660,440],on:[330,495,660],off:[495,330],insert:[165,110],eject:[165,330]}[name]
+ const now=performance.now()
+ if(!notes||now-lastCue<45)return
+ lastCue=now
+ try{
+  const a=soundContext??=new AudioContext()
+  if(a.state!=='running')a.resume().catch(()=>{})
+  const arcade=preferences.sounds==='Arcade'
+  notes.forEach((hz,i)=>{
+   const o=a.createOscillator(),v=a.createGain(),t=a.currentTime+i*.055
+   const length=name==='move' ? .055 : arcade ? .09 : .15
+   o.type=arcade?'square':'sine'
+   o.frequency.setValueAtTime(hz,t)
+   o.frequency.exponentialRampToValueAtTime(hz*(name==='insert' ? .38 : 1.03),t+length)
+   v.gain.setValueAtTime(.0001,t)
+   v.gain.linearRampToValueAtTime((arcade ? .009 : .036)*(name==='move' ? .55 : 1),t+.005)
+   v.gain.exponentialRampToValueAtTime(.0001,t+length)
+   o.connect(v).connect(a.destination)
+   o.start(t);o.stop(t+length+.01)
+  })
+ }catch{}
+}
+
+const preferences={theme:'Classic',scenery:'Auto',sounds:'Glass',chime:true,haptics:true,reduced:false,idle:1}
 const delays=[1,2,5,0]
 const settingsKey='pocketwave.preferences'
 try{
  const saved=JSON.parse(localStorage.getItem(settingsKey))
+ for(const [key,values] of Object.entries(styles))if(values.includes(saved?.[key]))preferences[key]=saved[key]
  if(typeof saved?.chime==='boolean')preferences.chime=saved.chime
  if(typeof saved?.haptics==='boolean')preferences.haptics=saved.haptics
  if(typeof saved?.reduced==='boolean')preferences.reduced=saved.reduced
  if(delays.includes(saved?.idle))preferences.idle=saved.idle
 }catch{} // Settings still work for this visit if storage is unavailable.
+theme()
 const still={get matches(){return preferences.reduced||systemMotion.matches}}
 document.documentElement.classList.toggle('reduceMotion',still.matches)
 
@@ -323,6 +427,7 @@ function settingsIcon(kind){
  canvas.setAttribute('aria-hidden','true')
  const ctx=canvas.getContext('2d')
  const sprites={
+  award:['...aaaaaaaaa...','.a.aabbbbbaa.a.','.aa.aaaaaaa.aa.','..aaaaaaaaaaa..','....aaaaaaa....','.....aaaaa.....','.......a.......','......aaa......','....aaaaaaa....'],
   finish:['.....aaaaa.....','...aaaaaaaaa...','..aabbaaabbaa..','.aaabbaaaabbaa.','.aaaaaaaaaaaaa.','.aabbaaaabaaaa.','.aabbaaaaaaaaa.','.aaaaaa........','..aaaaaa.......','...aaaaaaa.....','.....aaaa......'],
   chime:['......aa.......','.....aaa....b..','....aaaa.b...b.','.aaaaaaa..b..b.','.aaaaaaa..b...b','.aaaaaaa..b...b','.aaaaaaa..b...b','.aaaaaaa..b..b.','....aaaa.b...b.','.....aaa....b..','......aa.......'],
   haptics:['.....aaaaa.....','.....a...a.....','..a..a...a..a..','.a...a...a...a.','a..a.a.b.a.a..a','.a...a...a...a.','..a..a...a..a..','.....a...a.....','.....aaaaa.....'],
@@ -331,7 +436,7 @@ function settingsIcon(kind){
   controls:['..aaaaaaaaaaa..','.aaaaaaaaaaaaa.','.aaa.aaaaaaaaa.','aaa...aaaaabaaa','aaaa.aaaabaaaaa','aaaaaaaaaaaaaaa','aaaaa.....aaaaa','aaa.........aaa'],
   info:['.....aaaaa.....','...aaaaaaaaa...','..aaa.....aaa..','.aaa...b...aaa.','.aa.........aa.','.aa...bb....aa.','.aa....b....aa.','.aa....b....aa.','.aa...bbb...aa.','.aaa.......aaa.','..aaa.....aaa..','...aaaaaaaaa...','.....aaaaa.....']
  }
- const colors={finish:'#c5a2ff',chime:'#ff999d',haptics:'#ffa7dc',motion:'#7effcf',sleep:'#ffcf76',controls:'#a99bff',info:'#7dcaff'}
+ const colors={award:'#ffcf76',finish:'#c5a2ff',chime:'#ff999d',haptics:'#ffa7dc',motion:'#7effcf',sleep:'#ffcf76',controls:'#a99bff',info:'#7dcaff'}
  const pattern=sprites[kind]
  pattern.forEach((row,y)=>[...row].forEach((pixel,x)=>{
   if(pixel==='.')return
@@ -369,6 +474,22 @@ function showSettings(start){
   output.setAttribute('aria-live','polite')
   b.append(output)
  }
+ if(page==='custom'){
+  list.classList.add('customList')
+  list.innerHTML='<div class="landscapePreview"><canvas aria-hidden="true"></canvas><small></small></div>'
+  landscapePreview()
+  for(const [key,label,kind] of [['scenery','Scenery','sleep'],['theme','Theme','finish'],['sounds','Sounds','chime']]){
+   const choices=styles[key]
+   preference(kind,label,()=>preferences[key],delta=>{
+    preferences[key]=choices[(choices.indexOf(preferences[key])+delta+choices.length)%choices.length]
+    if(key==='theme')theme()
+    if(key==='scenery')landscapePreview()
+    if(key==='sounds')cue('ok')
+   })
+  }
+  bind(Array.from(list.querySelectorAll('button'),b=>[b]),start??0)
+  return
+ }
  preference('chime','Title chime',()=>preferences.chime?'On':'Off',()=>{
   preferences.chime=!preferences.chime
   if(preferences.chime)confirmSound()
@@ -381,8 +502,10 @@ function showSettings(start){
  const shell=window.pocketwaveShell
  if(shell){
   list.classList.add('withFinish')
-  preference('finish','Color',()=>shell.name,delta=>shell.cycle(delta))
+  preference('finish','Color',()=>shell.name,delta=>{shell.cycle(delta);theme()})
  }
+ row('finish','Customize',()=>change('custom'))
+ row('award','Awards',()=>change('awards'))
  row('controls','Controls',()=>change('controls'))
  row('info','System info',()=>change('info'))
  bind(Array.from(list.children,b=>[b]),start??0)
@@ -398,7 +521,7 @@ function showSystemInfo(){
  rect(2,8,82,30,'#9a72ec');rect(5,5,76,36,'#9a72ec')
  rect(7,4,72,2,'#ceb3ff');rect(17,7,52,32,'#242038')
  const scene=document.createElement('canvas')
- paint(scene,'hero',0,-1)
+ paint(scene,'hero',0,-1,scenery())
  g.drawImage(scene,19,9,48,26)
  rect(38,36,10,1,'#7effcf')
  rect(5,21,10,4,'#302745');rect(8,18,4,10,'#302745')
@@ -807,7 +930,7 @@ function draw(t=performance.now()/1000){
    flowerStart=t
    nextFlower=t+15+Math.random()*15
   }
-  paint(sky,'hero',still.matches?0:t,still.matches||page==='boot'?-1:t-flowerStart)
+  paint(sky,'hero',still.matches?0:t,still.matches||page==='boot'?-1:t-flowerStart,scenery())
  }else if(page==='home')animateIcon(t)
 
  else if(page==='about'&&$('.identity canvas')){
@@ -824,6 +947,12 @@ function draw(t=performance.now()/1000){
 let motionFrame
 function frame(t){if(!document.hidden&&t-lastTime>90){draw(t/1000);lastTime=t}if(!still.matches)motionFrame=requestAnimationFrame(frame)}
 systemMotion.onchange=motionChanged
+// Refresh the clock even when reduced motion has stopped the animation loop.
+setInterval(()=>{
+ if(document.hidden||preferences.scenery!=='Auto')return
+ if(page==='custom')landscapePreview()
+ if(still.matches&&(resting||page==='ready'))draw()
+},60000)
 function motionChanged(){
  if(window.pocketwaveShell)window.pocketwaveShell.reduced=preferences.reduced
  stopPull?.()
@@ -1312,7 +1441,7 @@ function startLoader(drawOcean){
  },fadeAt)
 }
 function setPower(on,direct=false){
- if(!on)cartridge?.exit()
+ if(!on){if(page!=='off')cue('off');cartridge?.exit()}
  if(on&&window.pocketwaveShell?.align(()=>setPower(true)))return
  const fade=!on&&page!=='off'&&!still.matches
  clearTimeout(bootTimer)
@@ -1354,6 +1483,7 @@ function setPower(on,direct=false){
  lcd.inert=!on
  $('.device').classList.toggle('off',!on)
  if(on){
+  if(!direct){earn('boot');cue('on')}
   power.blur()
   if(direct){
    page='home'
@@ -1380,7 +1510,10 @@ function haptic(key,device){
 power.onclick=()=>{setPower(page==='off');haptic('power')}
 app.addEventListener('click',event=>{
  // Controller activation calls click() too. Only direct taps need a pulse here.
- if(event.isTrusted&&event.target.closest('button,a'))haptic('a')
+ if(event.isTrusted&&event.target.closest('button,a')){
+  haptic('a')
+  if(!cartridge&&!['studio','record'].includes(page))cue(event.target.closest('#path')?'back':'ok')
+ }
 })
 function focusOn(i,followRow=false){
  stopReturn?.()
@@ -1393,6 +1526,11 @@ function focusOn(i,followRow=false){
  oldIcon=index;cursorPosition();resetIdle()
  }
  items.forEach((b,j)=>b.classList.toggle('on',j===index))
+ if(page==='awards'){
+  const [id,,goal]=milestones[index]
+  $('.badgeInfo').textContent=(progress.has(id)?'Unlocked · ':'Locked · ')+goal
+  return
+ }
  if(page==='record'){focusTrack(items[index]);return}
  if(page==='contact'){
   view.querySelectorAll('.contactGrid canvas').forEach((c,i)=>drawContact(c,i,index===i))
@@ -1491,7 +1629,7 @@ function playSpaceDorito(url){
  }
  function press(key,source,device){
   if(inputs.has(source)&&!timers.has(source))return
-  if(key==='home'){exit();home();return}
+  if(key==='home'){exit(home);return}
   if(key==='start'){toggle();return}
   if(!cartBits[key])return
   if(!menu.hidden){
@@ -1507,7 +1645,10 @@ function playSpaceDorito(url){
   if(key==='a'||key==='b')haptic(key,device)
   update()
  }
+ let cancelInsertion
  function dispose(){
+  cancelInsertion?.()
+  cancelInsertion=null
   clearTimeout(timeout)
   clear()
   frame?.remove()
@@ -1515,14 +1656,23 @@ function playSpaceDorito(url){
   audio?.close().catch(()=>{})
   audio=null
  }
- function exit(){
+ function exit(after,immediate=false){
   listeners.abort()
   dispose()
   if(fullscreen&&host.fullscreenElement)host.exitFullscreen().catch(()=>{})
-  stage.remove()
-  app.inert=false
-  cartridge=null
-  if(origin?.isConnected)origin.focus({preventScroll:true})
+  function restore(){
+   stage.remove()
+   app.inert=false
+   cartridge=null
+   if(origin?.isConnected)origin.focus({preventScroll:true})
+   after?.()
+  }
+  if(immediate||failed||still.matches||!window.pocketwaveShell?.animateCard){restore();return}
+  stage.inert=true
+  cartridge.press=()=>{}
+  const finish=window.pocketwaveShell.animateCard('eject',$('.projectIntro .cartridge img'),()=>cue('eject'),restore)
+  // Power-off can interrupt the camera move without navigating to Home.
+  cartridge.exit=()=>{after=null;finish()}
  }
  function toggle(){
   if(failed){exit();return}
@@ -1536,6 +1686,7 @@ function playSpaceDorito(url){
   }
  }
  function showMenu(){
+  cancelInsertion?.()
   clear()
   cart?.Module.pico8SetPaused?.(true)
   audio?.suspend().catch(()=>{})
@@ -1564,7 +1715,7 @@ function playSpaceDorito(url){
    })
   }
   if(failed)item('Open standalone ↗',null,url)
-  item('Exit game',exit)
+  item('Exit game',()=>exit())
   choose(0)
  }
  function load(){
@@ -1572,6 +1723,7 @@ function playSpaceDorito(url){
   stage.focus({preventScroll:true})
   ready=failed=false
   status.hidden=false
+  status.textContent='Loading SpaceDorito…'
   menu.hidden=true
   pause.hidden=false
   frame=document.createElement('iframe')
@@ -1593,6 +1745,35 @@ function playSpaceDorito(url){
   // Pin the reviewed PICO-8 export. A replacement build needs a new digest.
   script.integrity='sha384-wxfpfAIu+0kDa1w0P+I61uae/sijQkv4pSsjLeiZ6WLE8P2Sz+rShtzASiQ07k6h'
   const current=frame
+  let inserted=still.matches
+  const sleeve=$('.projectIntro .cartridge')?.cloneNode(true)
+  if(!inserted&&window.pocketwaveShell?.animateCard){
+   status.textContent=''
+   cancelInsertion=window.pocketwaveShell.animateCard('insert',$('.projectIntro .cartridge img'),()=>cue('insert'),()=>{
+    inserted=true
+    if(cart.pico8_state.frame_number===undefined)status.textContent='Loading SpaceDorito…'
+    cancelInsertion=null
+   })
+  }else if(!inserted&&sleeve){
+   const slot=document.createElement('div')
+   slot.className='cartSlot'
+   slot.setAttribute('aria-hidden','true')
+   slot.append(sleeve)
+   status.replaceChildren(slot)
+   const insertion=sleeve.animate([
+    {transform:'translateY(-190%)',offset:0},
+    {transform:'translateY(0)',offset:.43},
+    {transform:'translateY(0)',offset:.59},
+    {transform:'translateY(88%)',offset:.89},
+    {transform:'translateY(94%)'}
+   ],{duration:850,easing:'cubic-bezier(.32,.05,.64,1)',fill:'both'})
+   insertion.onfinish=()=>{
+    if(!current.isConnected)return
+    if(menu.hidden)cue('insert')
+    inserted=true
+    status.textContent='Loading SpaceDorito…'
+   }
+  }else inserted=true
   function fail(){
    if(!current.isConnected)return
    failed=true;status.hidden=true
@@ -1602,10 +1783,11 @@ function playSpaceDorito(url){
   script.onerror=fail
   script.onload=function waitForCart(){
    if(!current.isConnected)return
-   if(cart.pico8_state.frame_number===undefined){requestAnimationFrame(waitForCart);return}
+   if(!inserted||cart.pico8_state.frame_number===undefined){requestAnimationFrame(waitForCart);return}
    clearTimeout(timeout)
    status.hidden=true
    ready=true
+   earn('space')
    if(!menu.hidden)cart.Module.pico8SetPaused(true)
   }
   doc.body.append(script)
@@ -1634,7 +1816,7 @@ function playSpaceDorito(url){
   }
   if(input.mask!==mask){input.mask=mask;update()}
  },options)
- cartridge={press,release,exit,menu}
+ cartridge={press,release,exit:()=>exit(null,true),menu}
  load()
 }
 
@@ -1669,8 +1851,11 @@ function change(next,start=null,projectDirection=1,restore={}){
  sky.hidden=true
  if(page==='studio'&&next!=='studio'){stopBeat();hideMixer()}
  page=next;rows=[];index=0
+ if(apps.some(([,key])=>key===next))earn('app-'+next)
+ if(next==='detail')earn('project')
+ if(next==='record')earn('record')
  const [destination,hint]={
-  home:['app','Browse apps'],work:['category','Category'],settings:['setting','Options'],controls:[null,null],info:[null,null],notes:['patch','Patches'],
+  home:['app','Browse apps'],work:['category','Category'],settings:['setting','Options'],custom:['setting','Options'],awards:['badge','Browse'],controls:[null,null],info:[null,null],notes:['patch','Patches'],
   detail:catalog.length===1?[null,null]:['project','Browse'],
   quick:['shortcut','Select shortcut'],studio:['track','Tracks'],
   about:['page','Change page'],contact:['contact option','Browse'],music:['category','Category'],record:next==='record'&&currentRecord().count>1?['track','Track']:[null,null]
@@ -1683,7 +1868,7 @@ function change(next,start=null,projectDirection=1,restore={}){
  }
  app.hidden=false;app.className=next;view.hidden=next==='studio';studio.hidden=!view.hidden
  view.replaceChildren();view.scrollTop=0;studio.scrollTop=0
- $('#path').textContent=({home:'Menu',settings:'‹ SETTINGS',controls:'‹ CONTROLS',info:'‹ SYSTEM INFORMATION',notes:'‹ PATCH NOTES',quick:'‹ QUICK ACCESS',work:'‹ PROJECTS',detail:'‹ PROJECTS / '+(project+1)+' OF '+catalog.length,studio:'‹ SOUND LAB',about:'‹ ABOUT',music:'‹ MUSIC',record:'‹ MUSIC',contact:'‹ CONTACT / CV'})[next]
+ $('#path').textContent=({home:'Menu',settings:'‹ SETTINGS',custom:'‹ CUSTOMIZE',awards:'‹ ACHIEVEMENTS',controls:'‹ CONTROLS',info:'‹ SYSTEM INFORMATION',notes:'‹ PATCH NOTES',quick:'‹ QUICK ACCESS',work:'‹ PROJECTS',detail:'‹ PROJECTS / '+(project+1)+' OF '+catalog.length,studio:'‹ SOUND LAB',about:'‹ ABOUT',music:'‹ MUSIC',record:'‹ MUSIC',contact:'‹ CONTACT / CV'})[next]
  $('[data-key="select"]').title=next==='music'?'Switch music view (V)':next==='record'?'Play / pause (V)':next==='work'?'Switch project view (V)':next==='studio'?'Play / stop (V)':next==='contact'?'Copy email (V)':'Select (V)'
  $('#path').title=next==='home'?'Quick Access':'Back'
  $('#shoulderHint').hidden=!hint
@@ -1702,7 +1887,9 @@ function change(next,start=null,projectDirection=1,restore={}){
  bind(links.map(a=>{const b=button(...a);$('.list').append(b);return [b]}),start??0)
  }else if(next==='work'||next==='music'){
  renderLibrary()
- }else if(next==='settings'){
+ }else if(next==='awards'){
+ showAwards(start)
+ }else if(next==='settings'||next==='custom'){
  showSettings(start)
  }else if(next==='notes'){
  showPatchNotes()
@@ -1994,8 +2181,9 @@ function home(){quickOrigin=null;fromDetail=false;aboutLink=false;change('home',
 function back(){
  if(page==='record')change('music')
  else if(page==='detail')change('work')
- else if(page==='controls')change('settings',window.pocketwaveShell?5:4)
- else if(page==='info')change('settings',window.pocketwaveShell?6:5)
+ else if(['custom','awards','controls','info'].includes(page)){
+  change('settings',(window.pocketwaveShell?5:4)+['custom','awards','controls','info'].indexOf(page))
+ }
  else if(page==='notes')change('info')
  else if(page==='studio'&&!mixer.hidden)showEditor($('#mix'))
  else if(page==='studio'&&fromDetail){fromDetail=false;change('detail',4)}
@@ -2073,12 +2261,18 @@ function move(key){
  if(key==='down'&&view.scrollTop+view.clientHeight<view.scrollHeight-2){view.scrollTop+=view.clientHeight*.65;return}
  }
  if(page==='home'){const cols=matchMedia('(max-aspect-ratio:11/10)').matches?2:3;focusOn(key==='up'||key==='down'?(index+cols*delta+6)%6:Math.floor(index/cols)*cols+(index%cols+delta+cols)%cols);menuPos=index}
- else if(page==='settings'){
+ else if(page==='awards'){
+  focusOn(key==='up'||key==='down'?(index+3)%6:Math.floor(index/3)*3+(index%3+delta+3)%3)
+ }
+ else if(page==='settings'||page==='custom'){
   const selected=rows.flat()[index]
   if(key==='left'||key==='right'){
    if(selected.adjust)selected.adjust(delta)
-   else focusOn(index===rows.length-2?index+1:index-1)
-  }else if(!selected.adjust)focusOn(delta<0?rows.length-3:0)
+   else focusOn(index+((rows.length-index)%2?-1:1))
+  }else if(!selected.adjust){
+   const target=index+2*delta
+   focusOn(target>=rows.length?0:Math.max(rows.length-5,target))
+  }
   else focusOn(index+delta)
  }
  else if(page==='work'||page==='music'){
@@ -2106,7 +2300,9 @@ $('#title strong').addEventListener('animationend',event=>{
 function control(k,device){
  if(stopPull||page==='off')return
  const feedback=page!=='boot'||(!still.matches&&!$('#studioLogo').hidden&&(k==='a'||k==='b'))
+ const before=page
  handleControl(k)
+ if(feedback&&!['ready','studio','record'].includes(before)&&!cartridge)cue(k==='b'?'back':['a','start'].includes(k)?'ok':'move')
  if(feedback)haptic(k,device)
 }
 function handleControl(k){

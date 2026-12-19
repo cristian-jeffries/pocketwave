@@ -1,4 +1,14 @@
-function paint(c,kind,t=0,flowerTime=-1){
+// Reuse the same terrain and random sequence across every time of day.
+function skyPeriod(hour){
+ return hour<5||hour>=20?'Night':hour<10?'Dawn':hour<17?'Day':'Sunset'
+}
+const landscapes={
+ Dawn:{sky:['#423f80','#9684cb','#ffad97','#ffdfaa','#f6cc9b','#ca91ae','#473076'],ridge:['#bc7894','#715e9a','#433c71'],lake:['#ffbf9a','#9783cd','#343871'],light:'#fff1ce',glint:'#fff1cfa8',cloud:'#ffede04a',stars:.3,y:103},
+ Day:{sky:['#22588e','#438fd2','#7acbe8','#c6f7ef','#ffe89d','#619ec4','#473076'],ridge:['#759abd','#436f98','#2a496d'],lake:['#a7e6ec','#418ec0','#224573'],light:'#fffad7',glint:'#faffff9c',cloud:'#f1ffff66',stars:0,y:68},
+ Sunset:{sky:['#191841','#59448e','#d57296','#ffa16e','#ffe595','#bd7192','#473076'],ridge:['#ad597e','#66457c','#392f62'],lake:['#eb8998','#845caa','#283266'],light:'#fff3b2',glint:'#ffda92ae',cloud:'#ffb1b431',stars:1,y:106},
+ Night:{sky:['#070c26','#121d47','#253468','#493e81','#695697','#334278','#171637'],ridge:['#3e3b70','#2a2b55','#1e2045'],lake:['#575897','#2a3973','#141833'],light:'#d5efff',glint:'#a3daf9a0',cloud:'#a4bcff18',stars:1,y:74}
+}
+function paint(c,kind,t=0,flowerTime=-1,period='Sunset'){
 const hero=kind==='hero',W=c.width=hero?540:192,H=c.height=hero?232:108,g=c.getContext('2d')
 let seed=45,R=()=> (seed=seed*16807%2147483647)/2147483647
 function box(x,y,w,h,a){g.fillStyle=a;g.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
@@ -9,21 +19,28 @@ function pine(x,y,h,a){box(x,y-h,1,h,a);for(let i=2;i<h*.92;i++){let m=Math.floo
 function spark(x,y,a){box(x-1,y,3,1,a);box(x,y-1,1,3,a)}
 const ink='#10132d',mint='#69ffce',cream='#fff3c7'
 if(hero||kind==='rpg'||kind==='fish'){
-grad('#191841','#59448e','#d57296','#ffa16e','#ffe595','#bd7192','#473076')
+const scene=landscapes[hero?period:'Sunset']
+grad(...scene.sky)
+g.globalAlpha=scene.stars
 let sun=hero?388:110,level=hero?148:68
 for(let i=0;i<W*.42;i++){let x=R()*W,y=R()*H*.4;if(R()<.1)spark(x,y,cream);else box(x,y,1,1,'#ffdfe5aa')}
-for(let i=0;i<42;i++){let x=R()*W,y=(.18+R()*.39)*H;for(let j=0;j<6;j++)box((x+R()*32+t*.85+W*2)% (W+60)-60,y+R()*4,R()*33+2,1+R()*1.3,'#ffb1b431')}
-let rad=hero?30:15;dot(sun,level-rad-12,rad,'#fff3b2')
-for(let j=0;j<4;j++)box(sun-rad,level-14-j*4,rad*2,j<2?2:1,'#ffab80')
+g.globalAlpha=1
+for(let i=0;i<42;i++){let x=R()*W,y=(.18+R()*.39)*H;for(let j=0;j<6;j++)box((x+R()*32+t*.85+W*2)% (W+60)-60,y+R()*4,R()*33+2,1+R()*1.3,scene.cloud)}
+let rad=hero?(period==='Night'?19:30):15
+dot(sun,hero?scene.y:level-rad-12,rad,scene.light)
+if(hero&&period==='Night'){
+ for(const [x,y,r] of [[-8,5,4],[4,-9,3],[8,6,2],[-6,-4,2]])dot(sun+x,scene.y+y,r,'#b9d4f4')
+}
+if(!hero||period==='Sunset')for(let j=0;j<4;j++)box(sun-rad,level-14-j*4,rad*2,j<2?2:1,'#ffab80')
 for(let i=0;i<3;i++){
-let a=['#ad597e','#66457c','#392f62'][i],v=0
+let a=scene.ridge[i],v=0
 for(let x=0;x<W;x++){v=v*.94+(R()-.5)*2.1
 let h=(Math.abs(x-sun)/W*46+5+Math.abs(Math.sin(x*.039+i*2))*16+Math.abs(Math.sin(x*.091+i))*6)*(hero?1.65:.8)*(1-i*.29)+v
 box(x,level-h,1,h+1,a);if(i==2&&R()<.5)pine(x,level-h+2,2+R()*6,a)
 }}
-let water=g.createLinearGradient(0,level,0,H);water.addColorStop(0,'#eb8998');water.addColorStop(.35,'#845caa');water.addColorStop(1,'#283266');box(0,level,W,H-level,water)
+let water=g.createLinearGradient(0,level,0,H);scene.lake.forEach((color,i)=>water.addColorStop([0,.35,1][i],color));box(0,level,W,H-level,water)
 for(let i=0;i<W*2;i++)box(R()*W,level+R()*(H-level),R()*11+1,1,R()<.5?'#ffcec344':'#33276244')
-for(let i=0;i<135;i++){let y=R()*(H-level);box(2*Math.sin(t*2+y)+sun+(R()-.5)*(rad+y*.7)-5,level+y,2+R()*11,1,'#ffda92ae')}
+for(let i=0;i<135;i++){let y=R()*(H-level);box(2*Math.sin(t*2+y)+sun+(R()-.5)*(rad+y*.7)-5,level+y,2+R()*11,1,scene.glint)}
 for(let x=0;x<W;x++){let side=Math.max(0,Math.abs(x-sun)-(hero?66:34));let h=Math.min(100,side*.42)*(.6+.24*Math.sin(x*.05));if(side){box(x,level-h,1,h+side*.19+1,'#222041');if(R()<.41)pine(x,level-h+1,4+R()*Math.min(side*.6,42),'#222041')}}
 for(let i=0;i<6;i++){let x=sun-55+R()*37+Math.sin(t*.19)*19,y=level*.45+R()*23+Math.cos(t*.5+i)*3;box(x,y,2,1,ink);box(x+2,y+1,1,1,ink);box(x+3,y,2,1,ink)}
 if(hero){
