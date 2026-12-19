@@ -232,7 +232,7 @@ main{z-index:1}
 /* The cursor occupies the selected grid cell without affecting tile placement. */
 #cursor{position:absolute;inset:0;pointer-events:none;z-index:2;grid-area:var(--wide-cell)}
 @media(max-aspect-ratio:11/10){#cursor{grid-area:var(--tall-cell)}}
-#cursor:before{content:"";position:absolute;inset:clamp(-4px,-.8cqw,-2px);--bar:linear-gradient(#78ffd2,#78ffd2);--l:clamp(8px,2cqw,19px);background:var(--bar) left top,var(--bar) top left,var(--bar) right top,var(--bar) right top,var(--bar) left bottom,var(--bar) left bottom,var(--bar) right bottom,var(--bar) right bottom;background-size:var(--l) 3px,3px var(--l);background-repeat:no-repeat;filter:drop-shadow(0 0 3px #78ffd244);animation:brackets 1.35s ease-in-out infinite alternate}
+#cursor:before,.padTarget:after,#pullCorners{content:"";position:absolute;inset:clamp(-4px,-.8cqw,-2px);--bar:linear-gradient(#78ffd2,#78ffd2);--l:clamp(8px,2cqw,19px);background:var(--bar) left top,var(--bar) top left,var(--bar) right top,var(--bar) right top,var(--bar) left bottom,var(--bar) left bottom,var(--bar) right bottom,var(--bar) right bottom;background-size:var(--l) 3px,3px var(--l);background-repeat:no-repeat;filter:drop-shadow(0 0 3px #78ffd244);animation:brackets 1.35s ease-in-out infinite alternate}
 @keyframes brackets{to{inset:clamp(-6px,-1.25cqw,-3px)}}
 #pixels,#rest{position:absolute;inset:0;width:100%;height:100%;z-index:5}
 #rest{background:linear-gradient(transparent 55%,#100c28c9);display:flex;align-items:end;justify-content:center;padding:5cqh;font:bold clamp(12px,2.3cqw,20px) monospace;letter-spacing:.1em}
@@ -255,7 +255,11 @@ main{z-index:1}
  box-shadow:0 0 0 1px #211739,0 1px 0 #19122d,0 2px 1px #c6a7f588,inset 0 2px 3px #0b061cd9,inset 0 -1px 1px #afa2df66;
  transition-duration:55ms
 }
-#sectionPixels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#priorScreen,#pullPanel,#pullCorners{position:absolute;inset:0;pointer-events:none}
+#priorScreen{z-index:1}
+#app.pullOpen,#priorScreen.closing{z-index:3}
+#pullPanel{opacity:0;background:#302b52;z-index:2;box-shadow:0 0 0 1px #78ffd277,0 4px 10px #08061c88}
+#pullCorners{opacity:0;z-index:4;animation:none;--w:clamp(2px,.55cqw,4px);background-size:var(--l) var(--w),var(--w) var(--l)}
 @media(prefers-reduced-motion:reduce){.system button::before{transition:none}}
 
 
@@ -419,12 +423,20 @@ main{z-index:1}
  position:relative;isolation:isolate;width:100%;padding:1.4cqh 1.4cqh 3.8cqh;
  border-radius:2.1cqh;filter:drop-shadow(0 1.25cqh 1.2cqh #09071855);
 }
+.cartridge.returning{position:absolute;z-index:4;pointer-events:none}
+.returning .projectArt{height:100%;width:100%}
+.returning.toGrid .projectArt :is(canvas,img){object-fit:cover}
+.returning.toGrid .projectArt [data-game="space"]{object-position:center 27%}
 .cartridge:before{box-shadow:inset 0 2px #a797cd,0 .75cqh #0d0a20}
 .cartridge:after{height:1.1cqh;bottom:1.35cqh}
 .projectArt{aspect-ratio:16/9;border-radius:1cqh;box-shadow:0 -1px #100e21,0 1px #a396cb66}
 .projectArt:has([data-game=fish]){aspect-ratio:850/513}
 .projectArt:has([data-game=space]){aspect-ratio:1}
 .cartridge:has([data-game=space]){width:min(100%,40cqh)}
+.cartridge.returning:before{box-shadow:none}
+.cartridge.returning:after{bottom:1.25cqh;height:1.45cqh}
+.cartridge.returning.toGrid:after{bottom:.9cqh;height:1cqh}
+.awaitingReturn{visibility:hidden!important}
 .projectMeta h1{font:bold 1.28em/1.08 monospace;letter-spacing:-.04em;text-wrap:balance}
 .projectMeta small{display:block;margin:.6em 0 .35em;font:bold .84em monospace;color:#ffb6a7}
 .projectMeta p{font:.86em/1.32 monospace;color:#d2caea;text-wrap:balance}
@@ -461,7 +473,7 @@ main{z-index:1}
 }
 
 /* Handheld preferences and input reference */
-.settingsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,1fr) 1.3fr;height:100%;gap:0 3cqw;font:bold min(1.05em,5.1cqh) monospace}
+.settingsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,1fr) 1.3fr;height:100%;gap:0 3cqw;font:bold min(1.05em,5.1cqh) monospace}
 .setting{display:flex;align-items:center;gap:1em;text-align:left;padding:0 1em;color:#e3e0f2;position:relative}
 .setting canvas{width:1.55em;flex:none}
 .setting:has(span){grid-column:1/-1;border-bottom:1px solid #aaa1ff25}
@@ -642,3 +654,19 @@ main{z-index:1}
 :is(.music,.record) #view .cover:after{
  content:'';position:absolute;inset:2% 2% 2% 10%;border-block:1px solid #fff9;pointer-events:none
 }
+
+/* Compact launcher brackets for buttons outside the main selection. */
+#app .padTarget{position:relative;color:white;background:transparent}
+#app .padTarget:after{
+ inset:calc(50% - .77em) -.27em;--l:clamp(4px,1.1cqw,7px);
+ background-size:var(--l) 2px,2px var(--l);pointer-events:none;
+}
+@media(prefers-reduced-motion:no-preference){#app .padTarget:after{animation-name:controlBrackets}}
+#app #layoutToggle.padTarget:after{inset:calc(50% - .9em)}
+#app #layoutToggle.showCarousel.padTarget:after{inset-inline:calc(50% - 1.27em)}
+#app .releaseBar .padTarget:after{inset:calc(50% - .55em) calc(50% - .48em)}
+#app .destination .padTarget:after{inset-inline:.3em}
+@keyframes controlBrackets{to{margin:-1px}}
+.inNavigation :is(#cursor,.trackMarker,.choice.on:before,.setting.on:before){visibility:hidden}
+#app.inNavigation .carousel .entry.on:before{box-shadow:inset 0 2px #9a90bb,0 .85cqh #100e21}
+#app.inNavigation .carousel .entry.on .cover,#app.inNavigation .on{outline:none}
