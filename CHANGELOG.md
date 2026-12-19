@@ -1,5 +1,13 @@
 # Pocketwave CJ-01
 
+## Patch 1.2.2 — Consistent PW lettering — December 18, 2026
+
+The underwater startup now uses the same PW artwork on phones and computers.
+
+### Design
+
+- Fixed differences in letter shapes and spacing by tracing the desktop logo.
+
 ## Patch 1.2.1 — Underwater startup — December 18, 2026
 
 Power on Pocketwave to see the PW logo drift through shafts of light as it fills with water.

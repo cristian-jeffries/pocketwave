@@ -1036,21 +1036,22 @@ function planSplashes(ctx,bottom,depth){
  }
  return impacts
 }
+// Fixed desktop silhouette in the 128 × 96 face canvas. The P and W
+// overlap, so both outer paths wind clockwise and the P counter runs back.
+const pwShape=new Path2D(
+ 'M13 11 H36 Q61.3 11 61.3 34 Q61.3 56.5 35 56.5 H28 V84 H13 Z '+
+ 'M28 23 V44 H35 Q46 44 46 33.5 Q46 23 35 23 Z '+
+ 'M55.1 11 H68.1 L73.2 61 L79.3 29 H91.35 L98.7 61 L102.5 11 H115.8 L107.25 84 H93.4 L85.3 46.4 L77.8 84 H64 Z'
+)
 function drawWaterLogo(ctx,progress,waterPlan,solid){
  const {width,height}=ctx.canvas
  ctx.clearRect(0,0,width,height)
  ctx.save()
- ctx.font='900 100px monospace'
- ctx.letterSpacing='-10px'
- const text=ctx.measureText('PW')
- const x=Math.round((width+text.actualBoundingBoxLeft-text.actualBoundingBoxRight)/2)
- const y=Math.round((height+text.actualBoundingBoxAscent-text.actualBoundingBoxDescent)/2)
  ctx.fillStyle='#28364a'
- ctx.fillText('PW',x,y)
+ ctx.fill(pwShape)
  ctx.globalCompositeOperation='source-atop'
  const settle=Math.min(1,Math.max(0,(progress-.86)/.14))
- const bottom=y+text.actualBoundingBoxDescent+5
- const depth=text.actualBoundingBoxAscent+text.actualBoundingBoxDescent+10
+ const top=11,bottom=84+5,depth=bottom-top+5
  if(!waterPlan.impacts)waterPlan.impacts=planSplashes(ctx,bottom,depth)
  const active=waterPlan.impacts.filter(hit=>progress>hit.time-.08&&progress<hit.time+.12)
  const rise=Math.min(1,progress/.86)
@@ -1090,9 +1091,9 @@ function drawWaterLogo(ctx,progress,waterPlan,solid){
   }
  }
  ctx.fillStyle='#c0ffed'
- for(const [bx,offset] of [[10,0],[34,.4],[58,.16],[79,.65],[99,.24]]){
+ for(const [bx,offset] of [[19,0],[43,.4],[67,.16],[88,.65],[108,.24]]){
   const by=Math.round(height-((progress*1.55+offset)%1)*height)
-  if(by>surface(x+bx)+5)ctx.fillRect(Math.round(x+bx),by,4,4)
+  if(by>surface(bx)+5)ctx.fillRect(bx,by,4,4)
  }
  ctx.globalAlpha=solid
  ctx.fillStyle='#7effcf'
@@ -1100,7 +1101,7 @@ function drawWaterLogo(ctx,progress,waterPlan,solid){
  ctx.globalAlpha=1-settle
  ctx.strokeStyle='#6cbaa9'
  ctx.lineWidth=3
- ctx.strokeText('PW',x,y)
+ ctx.stroke(pwShape)
  ctx.restore()
 }
 // Paint the filled face separately so the sidewalls stay dark as the water rises.
