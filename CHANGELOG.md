@@ -1,5 +1,26 @@
 # Pocketwave CJ-01
 
+## Patch 1.3.0 — D-pad navigation and haptics — December 18, 2026
+
+You can now explore more of Pocketwave without touching the screen. Press Up from the first row to reach tabs and header buttons, then Down to return to your selection.
+
+### Interface
+
+- Updated Projects to open in grid view by default.
+- Added a Haptics toggle in Settings.
+
+### Controls
+
+- Added vibration feedback on supported phones and gamepads.
+- Added category switching with Left and Right at the ends of project rows.
+- Fixed accidental selections from button presses during launcher transitions.
+
+### Design
+
+- Updated the mint corners to fit closely around tabs and header buttons.
+- Updated launcher transitions so the corners pinch inward and pull the section open.
+- Improved project returns so each cartridge slides back into its slot without flickering.
+
 ## Patch 1.2.2 — Consistent PW lettering — December 18, 2026
 
 The underwater startup now uses the same PW artwork on phones and computers.

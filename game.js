@@ -303,12 +303,13 @@ function icon(c,i,slider=22){
 
 const lcd=$('#lcd'),view=$('#view'),studio=$('#studio'),app=$('#app'),sky=$('#sky')
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
-const preferences={chime:true,reduced:false,idle:1}
+const preferences={chime:true,haptics:true,reduced:false,idle:1}
 const delays=[1,2,5,0]
 const settingsKey='pocketwave.preferences'
 try{
  const saved=JSON.parse(localStorage.getItem(settingsKey))
  if(typeof saved?.chime==='boolean')preferences.chime=saved.chime
+ if(typeof saved?.haptics==='boolean')preferences.haptics=saved.haptics
  if(typeof saved?.reduced==='boolean')preferences.reduced=saved.reduced
  if(delays.includes(saved?.idle))preferences.idle=saved.idle
 }catch{} // Settings still work for this visit if storage is unavailable.
@@ -323,12 +324,13 @@ function settingsIcon(kind){
  const ctx=canvas.getContext('2d')
  const sprites={
   chime:['......aa.......','.....aaa....b..','....aaaa.b...b.','.aaaaaaa..b..b.','.aaaaaaa..b...b','.aaaaaaa..b...b','.aaaaaaa..b...b','.aaaaaaa..b..b.','....aaaa.b...b.','.....aaa....b..','......aa.......'],
+  haptics:['.....aaaaa.....','.....a...a.....','..a..a...a..a..','.a...a...a...a.','a..a.a.b.a.a..a','.a...a...a...a.','..a..a...a..a..','.....a...a.....','.....aaaaa.....'],
   motion:['.......aa......','........aa.....','..bbbb...aa....','..........aa...','bbbbb......aa..','............aa.','bbbbb......aa..','..........aa...','..bbbb...aa....','........aa.....','.......aa......'],
   sleep:['....aaaa....b..','...aaa.....bbb.','..aaa.......b..','.aaaa..........','.aaaa....b.....','.aaaa...bbb....','.aaaaa...b.....','..aaaaa......a.','...aaaaaaaaaa..','....aaaaaaaa...','......aaaa.....'],
   controls:['..aaaaaaaaaaa..','.aaaaaaaaaaaaa.','.aaa.aaaaaaaaa.','aaa...aaaaabaaa','aaaa.aaaabaaaaa','aaaaaaaaaaaaaaa','aaaaa.....aaaaa','aaa.........aaa'],
   info:['.....aaaaa.....','...aaaaaaaaa...','..aaa.....aaa..','.aaa...b...aaa.','.aa.........aa.','.aa...bb....aa.','.aa....b....aa.','.aa....b....aa.','.aa...bbb...aa.','.aaa.......aaa.','..aaa.....aaa..','...aaaaaaaaa...','.....aaaaa.....']
  }
- const colors={chime:'#ff999d',motion:'#7effcf',sleep:'#ffcf76',controls:'#a99bff',info:'#7dcaff'}
+ const colors={chime:'#ff999d',haptics:'#ffa7dc',motion:'#7effcf',sleep:'#ffcf76',controls:'#a99bff',info:'#7dcaff'}
  const pattern=sprites[kind]
  pattern.forEach((row,y)=>[...row].forEach((pixel,x)=>{
   if(pixel==='.')return
@@ -370,6 +372,7 @@ function showSettings(start){
   preferences.chime=!preferences.chime
   if(preferences.chime)confirmSound()
  })
+ preference('haptics','Haptics',()=>preferences.haptics?'On':'Off',()=>{preferences.haptics=!preferences.haptics})
  preference('motion','Motion',()=>preferences.reduced?'Reduced':'System',()=>{preferences.reduced=!preferences.reduced})
  preference('sleep','Screensaver',()=>preferences.idle?preferences.idle+' min':'Off',delta=>{
   preferences.idle=delays[(delays.indexOf(preferences.idle)+delta+delays.length)%delays.length]
@@ -439,7 +442,8 @@ function turnPatch(delta){
  const note=releases[releaseIndex]
  $('.releaseBar strong').textContent='v'+note.version
  $('.releaseBar span').textContent=note.date
- $('#help').textContent=note.version+' · '+note.title
+ contentHint=note.version+' · '+note.title
+ $('#help').textContent=contentHint
  text.replaceChildren()
  function add(parent,tag,label){
   const el=document.createElement(tag)
@@ -463,7 +467,7 @@ function showControls(){
  const guide=document.createElement('dl')
  guide.className='controlGuide'
  for(const [key,action] of [
-  ['D-pad · Arrows','Move selection'],['A · Enter','Open or select'],['B · Esc','Go back'],
+  ['D-pad · Arrows','Move · Up to tabs and header'],['A · Enter','Open or select'],['B · Esc','Go back'],
   ['L/R · Q/E','Browse within a screen'],['Start · S','Quick Access'],
   ['Select · V','View, play/stop or copy email'],['Home key','Return to launcher'],['P','Power on or off']
  ]){
@@ -609,55 +613,115 @@ function titleScreen(){
  finishIntro();clearTimeout(idle);quickOrigin=null;menuPos=0;fromDetail=false;aboutLink=false
  page='ready';rows=[];app.hidden=true;view.replaceChildren();sky.hidden=false;$('#launch').hidden=false;startSunset()
 }
-let sceneToken=0
+let stopReturn
+// Keep the original artwork above the scrolling rack until it reaches its slot.
+function returnCartridge(art,start){
+ const entry=rows[index][0]
+ const slot=gridMode?entry.querySelector('.cover'):entry
+ const end=slot.getBoundingClientRect(),bounds=app.getBoundingClientRect()
+ if(!start.width||!end.width||start.bottom<=view.getBoundingClientRect().top)return
+ const box=rect=>({
+  left:rect.left-bounds.left+'px',top:rect.top-bounds.top+'px',
+  width:rect.width+'px',height:rect.height+'px'
+ })
+ // Match the destination's frame and crop before swapping the two layers.
+ const frame=getComputedStyle(slot)
+ const shadow=getComputedStyle(slot,gridMode?null:'::before').boxShadow
+ const cover=entry.querySelector('.cover')
+ const face=art.querySelector('.projectArt')
+ const inset=getComputedStyle(gridMode?cover.firstElementChild:cover)
+ art.style.boxShadow=getComputedStyle(art,'::before').boxShadow
+ art.classList.add('returning')
+ art.classList.toggle('toGrid',gridMode)
+ art.setAttribute('aria-hidden','true')
+ app.append(art)
+ const timing={duration:235,easing:'cubic-bezier(.22,.72,.25,1)',fill:'forwards'}
+ const flight=art.animate([box(start),{
+  ...box(end),padding:frame.padding,borderRadius:frame.borderRadius,
+  boxShadow:shadow,filter:'none'
+ }],timing)
+ face.animate([{borderRadius:inset.borderRadius,boxShadow:'none'}],timing)
+ // Keep one cartridge fully opaque throughout, even on an interrupted return.
+ slot.classList.add('awaitingReturn')
+ const cursor=$('#cursor')?.animate([{opacity:0},{opacity:1}],{delay:155,duration:80,fill:'backwards'})
+ stopReturn=()=>{
+  flight.onfinish=null
+  flight.cancel()
+  slot.classList.remove('awaitingReturn')
+  art.remove()
+  cursor?.cancel()
+  stopReturn=null
+ }
+ flight.onfinish=stopReturn
+}
+window.addEventListener('resize',()=>stopReturn?.())
 function clearScene(){
- sceneToken++
- $('#sectionPixels').hidden=true
+ stopReturn?.()
+ stopPull?.()
  for(const layer of [app,view,studio])for(const a of layer.getAnimations?.()||[])a.cancel()
 }
-function pixelReveal(bounds,returning){
- const cover=$('#sectionPixels'),ctx=cover.getContext('2d'),rect=lcd.getBoundingClientRect()
- if(!rect.width||!rect.height)return
- const x=bounds?(bounds.left+bounds.width/2-rect.left)/rect.width:.5
- const y=bounds?(bounds.top+bounds.height/2-rect.top)/rect.height:.5
- const unit=Math.max(7,Math.round(Math.min(rect.width,rect.height)/25))
- const w=cover.width=Math.ceil(rect.width/unit),h=cover.height=Math.ceil(rect.height/unit)
- const reach=Math.hypot(Math.max(x,1-x)*w,Math.max(y,1-y)*h)
- const cells=[]
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const d=Math.hypot(i+.5-x*w,j+.5-y*h)/reach
-  const jitter=((i*31+j*17+i*j*11)%101)/101
-  cells.push([i,j,(returning?1-d:d)*.86+.13*jitter])
+// Isolate the outgoing screen so its IDs and controls never affect the live app.
+const priorScreen=$('#priorScreen'),snapshot=priorScreen.attachShadow({mode:'open'})
+snapshot.append($('link[rel="stylesheet"]').cloneNode())
+let stopPull
+function captureSection(){
+ const copy=app.cloneNode(true)
+ copy.querySelector(page==='studio'?'#view':'#studio').remove()
+ copy.querySelectorAll('iframe').forEach(frame=>frame.remove())
+ const region=page==='studio'?studio:view
+ const sources=region.querySelectorAll('canvas')
+ copy.querySelectorAll('canvas').forEach((canvas,i)=>{
+  if(canvas.width&&canvas.height)canvas.getContext('2d').drawImage(sources[i],0,0)
+ })
+ snapshot.append(copy)
+ for(const selector of ['#view','#studio','.rack','.bio','.trackList','.notesText','#mixList']){
+  const el=app.querySelector(selector)
+  if(el?.scrollTop&&copy.querySelector(selector))copy.querySelector(selector).scrollTop=el.scrollTop
  }
- const token=sceneToken,begin=performance.now(),duration=returning?210:285
- cover.hidden=false
- function sweep(now){
-  if(token!==sceneToken)return
-  const t=Math.max(0,(now-begin)/duration)
-  if(t>=1||still.matches){cover.hidden=true;return}
-  ctx.clearRect(0,0,w,h)
-  const edge=1-(1-t)**1.35
-  for(const [i,j,d] of cells){
-   if(d<=edge)continue
-   ctx.fillStyle=d-edge<.044?'#60868f':d-edge<.12?'#383455':(i+j)%2?'#1e1b36':'#211e3b'
-   ctx.fillRect(i,j,1,1)
-  }
-  requestAnimationFrame(sweep)
- }
- sweep(begin)
+ return copy
 }
-function enterScene(prev,next,oldBounds,projectDirection){
+function pinchAndPull(copy,opening){
+ const menu=opening?copy:app,section=opening?app:copy
+ const tile=menu.querySelector('.tile.on'),cursor=menu.querySelector('#cursor')
+ const rect=tile.getBoundingClientRect(),screen=menu.getBoundingClientRect()
+ const edges=[rect.top-screen.top,screen.right-rect.right,screen.bottom-rect.bottom,rect.left-screen.left]
+ const inset=pad=>edges.map(edge=>edge+pad+'px').join(' ')
+ const grip=inset(rect.height*.045)
+ const gap=parseFloat(getComputedStyle(cursor,'::before').top)||-4
+ const panel=$('#pullPanel'),corners=$('#pullCorners')
+ priorScreen.classList.toggle('closing',!opening)
+ app.classList.toggle('pullOpen',opening)
+ app.inert=true
+ const timing={duration:opening?280:210,fill:'both',direction:opening?'normal':'reverse'}
+ const animations=[]
+ function run(el,frames){animations.push(el.animate(frames,timing))}
+ const beats=[{offset:0,easing:'cubic-bezier(.22,.85,.35,1)'},{offset:.16},
+  {offset:.22,easing:'cubic-bezier(.55,.02,.18,1)'},{offset:.9,easing:'ease-out'},{offset:1}]
+ const outline=[inset(gap),grip,grip,'1px','-4px']
+ const body=[inset(0),grip,grip,'0px','0px']
+ run(cursor,[{opacity:0},{opacity:0}])
+ run(corners,beats.map((beat,i)=>({...beat,inset:outline[i],opacity:i===4?0:1})))
+ run(panel,beats.map((beat,i)=>({...beat,inset:body[i],borderRadius:i<3?'2cqh':'0px',opacity:[0,0,1,1,0][i]})))
+ run(tile,[{transform:'none',offset:0,easing:beats[0].easing},{transform:'scale(.91)',offset:.16},{transform:'scale(.91)',offset:1}])
+ run(menu,[{opacity:1},{opacity:1,offset:.2},{opacity:.35,offset:.54},{opacity:0,offset:.9},{opacity:0}])
+ run(section,beats.map((beat,i)=>({...beat,clipPath:'inset('+body[i]+')',opacity:i<3?0:1})))
+ stopPull=()=>{
+  animations[0].onfinish=null
+  animations.forEach(animation=>animation.cancel())
+  copy.remove()
+  app.classList.remove('pullOpen')
+  app.inert=false
+  stopPull=null
+ }
+ animations[0].onfinish=stopPull
+}
+window.addEventListener('resize',()=>stopPull?.())
+function enterScene(prev,next,oldBounds,projectDirection,returningArt){
  resetIdle()
  if(still.matches)return
  if(prev==='ready'&&next==='home'){dissolve();return}
  const timing={duration:190,easing:'cubic-bezier(.2,.8,.24,1)'}
  if(next==='quick'||prev==='quick'){app.animate([{opacity:.4,transform:'translateY(10%)'},{opacity:1,transform:'none'}],timing);return}
- if(next==='home'&&prev!=='home'){
-  const tile=rows.flat()[index]
-  pixelReveal(tile.getBoundingClientRect(),true)
-  tile.animate([{scale:'.94'},{scale:'1'}],{...timing,delay:140})
-  return
- }
  if(prev==='work'&&next==='detail'&&oldBounds?.width){
   const art=$('.cartridge'),end=art.getBoundingClientRect()
   const x=oldBounds.left-end.left+(oldBounds.width-end.width)/2
@@ -669,12 +733,15 @@ function enterScene(prev,next,oldBounds,projectDirection){
   }
   return
  }
- if(next==='detail'||prev==='detail'&&next==='work'){
-  const dx=next==='detail'&&projectDirection>0?'6%':'-6%'
+ if(returningArt){
+  returnCartridge(returningArt,oldBounds)
+  return
+ }
+ if(next==='detail'){
+  const dx=projectDirection>0?'6%':'-6%'
   view.animate([{opacity:.25,transform:'translateX('+dx+')'},{opacity:1,transform:'none'}],timing);return
  }
  if(apps.some(([,target])=>target===next)&&prev!==next){
-  pixelReveal(oldBounds,false)
   const layer=next==='studio'?studio:view
   layer.animate([{opacity:.5,transform:'scale(.975)'},{opacity:1,transform:'scale(1)'}],timing)
  }
@@ -752,6 +819,7 @@ let motionFrame
 function frame(t){if(!document.hidden&&t-lastTime>90){draw(t/1000);lastTime=t}if(!still.matches)motionFrame=requestAnimationFrame(frame)}
 systemMotion.onchange=motionChanged
 function motionChanged(){
+ stopPull?.()
  cancelAnimationFrame(motionFrame)
  document.documentElement.classList.toggle('reduceMotion',still.matches)
  if(lcd.classList.contains('confirming')&&page==='ready')home()
@@ -993,6 +1061,7 @@ function studioIntro(drawLoader){
 const power=$('#power'),controls=document.querySelectorAll('[data-key]')
 let bootTimer,introFrame,shutdownFade
 function resetDisplay(){
+ setNavTarget(null)
  if(shutdownFade){
   shutdownFade.onfinish=null
   shutdownFade.cancel()
@@ -1244,7 +1313,7 @@ function setPower(on){
  if(!on){
   closePlayer()
   musicLibrary=newMusicLibrary()
-  gridMode=false
+  gridMode=true
   filterIndex=0
   categoryPositions=initialPositions()
  }
@@ -1254,7 +1323,7 @@ function setPower(on){
  if(fade){
   view.querySelector('iframe')?.remove()
   transitionID++
-  sceneToken++
+  stopPull?.()
   for(const animation of lcd.getAnimations({subtree:true}))animation.pause()
   lcd.classList.add('powerDown')
   shutdownFade=$('#display').animate([
@@ -1280,8 +1349,30 @@ function setPower(on){
   lightScreen()
  }
 }
-power.onclick=()=>setPower(page==='off')
+// Route one short pulse to the device that supplied the input.
+function haptic(key,device){
+ if(!preferences.haptics||document.hidden)return
+ const powerPress=key==='power'
+ const confirm=key==='a'||key==='b'||key==='start'||key==='select'
+ try{
+  if(device){
+   const motor=device.vibrationActuator
+   if(!motor?.playEffect)return
+   motor.playEffect('dual-rumble',{
+    duration:powerPress?65:confirm?42:28,
+    strongMagnitude:powerPress ? .24:0,weakMagnitude:powerPress ? .5 : confirm ? .35 : .2
+   })?.catch(()=>{})
+  }else navigator.vibrate?.(powerPress?24:confirm?14:8)
+ }catch{} // Vibration can be blocked by browser or device settings.
+}
+power.onclick=()=>{setPower(page==='off');haptic('power')}
+app.addEventListener('click',event=>{
+ // Controller activation calls click() too. Only direct taps need a pulse here.
+ if(event.isTrusted&&event.target.closest('button,a'))haptic('a')
+})
 function focusOn(i,followRow=false){
+ stopReturn?.()
+ setNavTarget(null)
  const items=rows.flat()
  if(!items.length)return
  index=(i+items.length)%items.length;if(page==='home'){
@@ -1309,7 +1400,7 @@ function focusOn(i,followRow=false){
 }
 function bind(grouped,start=0){
  rows=grouped
- rows.flat().forEach((b,i)=>{b.onfocus=()=>focusOn(i);b.onpointermove=e=>{if(e.pointerType==='mouse'&&i!==index)focusOn(i)}})
+ rows.flat().forEach((b,i)=>{b.onfocus=()=>focusOn(i);b.onpointermove=e=>{if(e.pointerType==='mouse'&&(i!==index||navTarget))focusOn(i)}})
  focusOn(start)
 }
 function button(label,action,href){
@@ -1347,11 +1438,17 @@ function detailActions(kind,links,start){
  bind(primary.map(b=>[b]),start??0)
 }
 function change(next,start=null,projectDirection=1,restore={}){
+ setNavTarget(null)
  if(page==='record')closePlayer()
  if(page==='work'||page==='music')saveGridPosition()
  clearScene()
  const prev=page
- const source=prev==='work'&&next==='detail'?rows[project]?.[0]:prev==='home'?rows.flat()[index]:null
+ const opening=prev==='home'&&apps.some(([,target])=>target===next)
+ const closing=next==='home'&&!['home','ready','quick'].includes(prev)
+ if(opening&&index!==menuPos)focusOn(menuPos)
+ const copy=!still.matches&&(opening||closing)?captureSection():null
+ const returningArt=prev==='detail'&&next==='work'?$('.cartridge'):null
+ const source=prev==='work'&&next==='detail'?rows[project]?.[0]:returningArt
  const oldBounds=(prev==='work'&&gridMode?source?.querySelector('.cover'):source)?.getBoundingClientRect()
  if(crossing)finishIntro()
  sky.hidden=true
@@ -1424,15 +1521,10 @@ function change(next,start=null,projectDirection=1,restore={}){
  }else if(next==='contact'){
  showContact(start)
  }
- if(page==='notes'&&$('.notesText')){
-  const text=$('.notesText')
-  if(key==='left'||key==='right')turnPatch(delta)
-  else text.scrollTop+=delta*text.clientHeight*.7
-  return
- }
  if(['detail','music','about','contact','controls','info'].includes(page)&&start===null)view.scrollTop=0
  updateDetailHint()
- enterScene(prev,next,oldBounds,projectDirection)
+ if(copy){resetIdle();pinchAndPull(copy,opening)}
+ else enterScene(prev,next,oldBounds,projectDirection,returningArt)
  // Keep the title mounted through its exit so its entrance cannot restart.
  if(!crossing)$('#launch').hidden=true
  draw()
@@ -1452,7 +1544,7 @@ function saveGridPosition(){
   selection:index,columns:libraryColumns(),fraction:range>0?rack.scrollTop/range:0
  }
 }
-let gridMode=false,filterIndex=0
+let gridMode=true,filterIndex=0
 function toggleLayout(){
  saveGridPosition()
  if(page==='music')musicLibrary.grid=!musicLibrary.grid
@@ -1505,6 +1597,8 @@ function gridMove(key,delta){
   return Math.min(row*columns+index%columns,length-1)
  }
  const width=Math.min(columns,length-start)
+ // Projects page by category at either edge, including a short last row.
+ if(page==='work'&&(index+delta<start||index+delta>=start+width))return null
  return start+(index-start+delta+width)%width
 }
 function updateGridHints(){
@@ -1534,7 +1628,7 @@ function categoryButtons(names,active,select){
    b.append(line)
   }
   b.onclick=()=>{
-   const keyboard=b.matches(':focus-visible')
+   const keyboard=b.matches(':focus-visible')&&!navTarget
    if(i!==active)select(i)
    if(keyboard)view.querySelector('nav').children[i].focus()
   }
@@ -1588,7 +1682,7 @@ function renderLibrary(){
    else{project=i;change('detail')}
   }
   b.onfocus=()=>{if(grid||b.matches(':focus-visible'))focusOn(i)}
-  b.onpointermove=e=>{if(grid&&e.pointerType==='mouse'&&index!==i)focusOn(i)}
+  b.onpointermove=e=>{if(grid&&e.pointerType==='mouse'&&(index!==i||navTarget))focusOn(i)}
   rack.append(b)
   return [b]
  })
@@ -1609,7 +1703,7 @@ function renderLibrary(){
    rack.scrollTop=saved.fraction*(rack.scrollHeight-rack.clientHeight)
   }
   rack.onscroll=updateGridHints
-  rack.onwheel=rack.ontouchstart=()=>rack.stopSlide?.()
+  rack.onwheel=rack.ontouchstart=()=>{stopReturn?.();rack.stopSlide?.()}
   updateGridHints()
  }
 }
@@ -1685,8 +1779,8 @@ function home(){quickOrigin=null;fromDetail=false;aboutLink=false;change('home',
 function back(){
  if(page==='record')change('music')
  else if(page==='detail')change('work')
- else if(page==='controls')change('settings',3)
- else if(page==='info')change('settings',4)
+ else if(page==='controls')change('settings',4)
+ else if(page==='info')change('settings',5)
  else if(page==='notes')change('info')
  else if(page==='studio'&&!mixer.hidden)showEditor($('#mix'))
  else if(page==='studio'&&fromDetail){fromDetail=false;change('detail',4)}
@@ -1695,8 +1789,58 @@ function back(){
  else if(page==='quick'&&quickOrigin){const prev=quickOrigin;quickOrigin=null;change(prev.page,prev.index,1,prev)}
  else home()
 }
+// Keep the content index intact while the D-pad visits surrounding controls.
+let navTarget=null,contentHint=''
+function setNavTarget(button){
+ if(navTarget===button)return
+ const help=$('#help')
+ if(!navTarget)contentHint=help.textContent
+ navTarget?.classList.remove('padTarget')
+ navTarget=button
+ app.classList.toggle('inNavigation',!!button)
+ button?.classList.add('padTarget')
+ help.textContent=button?(button.getAttribute('aria-label')||button.title||button.textContent):contentHint
+}
+function navRows(){
+ const header=[$('#path')]
+ if(page==='work'||page==='music')header.push($('#layoutToggle'))
+ const tabs=[...view.querySelectorAll('nav button,.sleeve a')]
+ return tabs.length?[header,tabs]:[header]
+}
+function moveNavigation(key,delta){
+ const copy=page==='contact'&&$('.destination button')
+ if(copy&&navTarget===copy){
+  if(key==='up')setNavTarget(null)
+  return true
+ }
+ if(copy&&!navTarget&&key==='down'){setNavTarget(copy);return true}
+ if(!navTarget){
+  if(key!=='up')return false
+  if(page==='home'){
+   if(index>=(matchMedia('(max-aspect-ratio:11/10)').matches?2:3))return false
+  }else if(page==='work'||page==='music'){
+   if((page==='work'?gridMode:musicLibrary.grid)&&index>=libraryColumns())return false
+  }else if(page==='about'&&$('.bio').scrollTop>1)return false
+  else if(page==='notes'&&$('.notesText')?.scrollTop>1)return false
+  else if(['detail','info','controls','contact'].includes(page)&&view.scrollTop>1)return false
+  else if(rows.length&&index>=rows[0].length)return false
+ }
+ const groups=navRows()
+ const current=navTarget?groups.findIndex(group=>group.includes(navTarget)):groups.length
+ if(current<0){setNavTarget(null);return false}
+ if(key==='left'||key==='right'){
+  const group=groups[current]
+  setNavTarget(group[(group.indexOf(navTarget)+delta+group.length)%group.length])
+ }else{
+  if(current===0&&delta<0)return true
+  const group=groups[current+delta]
+  setNavTarget(group?.find(b=>b.getAttribute('aria-pressed')==='true')||group?.[0]||null)
+ }
+ return true
+}
 function move(key){
  const delta=['left','up'].includes(key)?-1:1
+ if(moveNavigation(key,delta))return
  if(page==='notes'&&$('.notesText')){
   const text=$('.notesText')
   if(key==='left'||key==='right')turnPatch(delta)
@@ -1718,13 +1862,15 @@ function move(key){
   const selected=rows.flat()[index]
   if(key==='left'||key==='right'){
    if(selected.adjust)selected.adjust(delta)
-   else focusOn(index===3?4:3)
-  }else if(index>=3)focusOn(delta<0?2:0)
+   else focusOn(index===rows.length-2?index+1:index-1)
+  }else if(!selected.adjust)focusOn(delta<0?rows.length-3:0)
   else focusOn(index+delta)
  }
  else if(page==='work'||page==='music'){
   const grid=page==='music'?musicLibrary.grid:gridMode
-  focusOn(grid?gridMove(key,delta):index+delta,grid)
+  const target=grid?gridMove(key,delta):index+delta
+  if(target===null)filterProjects(filterIndex+delta)
+  else focusOn(target,grid)
  }
  else if(page==='studio'){
  let r=rows.findIndex(row=>row.includes(rows.flat()[index])),c=rows[r].indexOf(rows.flat()[index])
@@ -1733,17 +1879,26 @@ function move(key){
  focusOn(rows.flat().indexOf(rows[r][c]))
  }else{focusOn(index+delta)}
 }
+app.addEventListener('pointerdown',()=>setNavTarget(null))
+app.addEventListener('focusin',e=>{
+ if(e.target.matches('header button,nav button,.sleeve a,.destination button')&&e.target.matches(':focus-visible'))setNavTarget(e.target)
+})
 $('#path').onclick=()=>page==='home'?quickMenu():back()
 $('#title').onclick=()=>control('a')
 $('#title strong').addEventListener('animationend',event=>{
  if(event.animationName==='confirmPrompt'&&page==='ready'&&lcd.classList.contains('confirming'))home()
 })
-function control(k){
- if(page==='off')return
+function control(k,device){
+ if(stopPull||page==='off')return
+ const feedback=page!=='boot'||(!still.matches&&!$('#studioLogo').hidden&&(k==='a'||k==='b'))
+ handleControl(k)
+ if(feedback)haptic(k,device)
+}
+function handleControl(k){
+ stopReturn?.()
  if(resting){wakeMenu();return}
  if(crossing){finishIntro();return}
  resetIdle()
- if(!$('#sectionPixels').hidden)clearScene()
  if(page==='boot'){
   if((k==='a'||k==='b')&&!still.matches&&!$('#studioLogo').hidden)requestStar=true
   return
@@ -1756,7 +1911,17 @@ function control(k){
   else lcd.classList.add('confirming')
   return
  }
- if(k==='l'||k==='r'){const d=k==='l'?-1:1
+ if(navTarget&&k==='a'){
+  const target=navTarget
+  const tab=target.closest('nav')
+  target.click()
+  if(tab&&!target.isConnected)setNavTarget(view.querySelector('nav [aria-pressed=true]'))
+  else if(target===$('#layoutToggle'))setNavTarget(target)
+  return
+ }
+ if(k==='l'||k==='r'){
+ setNavTarget(null)
+ const d=k==='l'?-1:1
  if(page==='record'){
   if(rows.length>1){
    focusOn(activePlayer.track+d)
@@ -1801,14 +1966,15 @@ function control(k){
 function glow(b){clearTimeout(b.timer);b.classList.add('hit');b.timer=setTimeout(()=>b.classList.remove('hit'),165)}
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=ev=>{clearTimeout(b.timer);b.classList.add('hit');b.setPointerCapture?.(ev.pointerId)
- b.bootPress=page==='boot'
- if(b.bootPress){control(b.dataset.key);return}
+ b.skipClick=page==='boot'||!!stopPull
+ if(b.skipClick){control(b.dataset.key);return}
  if(['left','right','up','down'].includes(b.dataset.key)){b.repeat=false;b.delay=setTimeout(()=>{b.repeat=true;control(b.dataset.key);b.loop=setInterval(()=>control(b.dataset.key),125)},350)}}
  b.onlostpointercapture=b.onpointerup=()=>{clearTimeout(b.delay);clearInterval(b.loop);b.classList.remove('hit')}
  b.onpointercancel=b.onpointerup;b.onpointerleave=()=>b.classList.remove('hit')
- b.onclick=ev=>{if(b.bootPress&&ev.detail)return;if(b.repeat&&ev.detail){b.repeat=false;return}if(!ev.detail||!['select','start'].includes(b.dataset.key))glow(b);control(b.dataset.key)}
+ b.onclick=ev=>{if(b.skipClick&&ev.detail)return;if(b.repeat&&ev.detail){b.repeat=false;return}if(!ev.detail||!['select','start'].includes(b.dataset.key))glow(b);control(b.dataset.key)}
 }
 document.addEventListener('keydown',e=>{
+ if(e.key==='Tab')setNavTarget(null)
  if(e.metaKey||e.ctrlKey||e.altKey||e.key==='Tab'||e.key==='Shift')return
  if(e.key.toLowerCase()==='p'){
   e.preventDefault()
@@ -1837,9 +2003,9 @@ function controller(){
  }
  if(Math.abs(device.axes[0])>.6)current.add(device.axes[0]>0?'right':'left')
  if(Math.abs(device.axes[1])>.6)current.add(device.axes[1]>0?'down':'up')
- if(!document.hidden&&page==='off'&&current.has('start')&&!held.has('start'))power.click()
+ if(!document.hidden&&page==='off'&&current.has('start')&&!held.has('start')){setPower(true);haptic('power',device)}
  else if(page!=='off'&&!document.hidden)for(let key of current)if(!held.has(key)){
- glow(document.querySelector('[data-key="'+key+'"]'));control(key);break
+ glow(document.querySelector('[data-key="'+key+'"]'));control(key,device);break
  }
  held=current;requestAnimationFrame(controller)
 }
