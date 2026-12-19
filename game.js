@@ -323,6 +323,7 @@ function settingsIcon(kind){
  canvas.setAttribute('aria-hidden','true')
  const ctx=canvas.getContext('2d')
  const sprites={
+  finish:['.....aaaaa.....','...aaaaaaaaa...','..aabbaaabbaa..','.aaabbaaaabbaa.','.aaaaaaaaaaaaa.','.aabbaaaabaaaa.','.aabbaaaaaaaaa.','.aaaaaa........','..aaaaaa.......','...aaaaaaa.....','.....aaaa......'],
   chime:['......aa.......','.....aaa....b..','....aaaa.b...b.','.aaaaaaa..b..b.','.aaaaaaa..b...b','.aaaaaaa..b...b','.aaaaaaa..b...b','.aaaaaaa..b..b.','....aaaa.b...b.','.....aaa....b..','......aa.......'],
   haptics:['.....aaaaa.....','.....a...a.....','..a..a...a..a..','.a...a...a...a.','a..a.a.b.a.a..a','.a...a...a...a.','..a..a...a..a..','.....a...a.....','.....aaaaa.....'],
   motion:['.......aa......','........aa.....','..bbbb...aa....','..........aa...','bbbbb......aa..','............aa.','bbbbb......aa..','..........aa...','..bbbb...aa....','........aa.....','.......aa......'],
@@ -330,7 +331,7 @@ function settingsIcon(kind){
   controls:['..aaaaaaaaaaa..','.aaaaaaaaaaaaa.','.aaa.aaaaaaaaa.','aaa...aaaaabaaa','aaaa.aaaabaaaaa','aaaaaaaaaaaaaaa','aaaaa.....aaaaa','aaa.........aaa'],
   info:['.....aaaaa.....','...aaaaaaaaa...','..aaa.....aaa..','.aaa...b...aaa.','.aa.........aa.','.aa...bb....aa.','.aa....b....aa.','.aa....b....aa.','.aa...bbb...aa.','.aaa.......aaa.','..aaa.....aaa..','...aaaaaaaaa...','.....aaaaa.....']
  }
- const colors={chime:'#ff999d',haptics:'#ffa7dc',motion:'#7effcf',sleep:'#ffcf76',controls:'#a99bff',info:'#7dcaff'}
+ const colors={finish:'#c5a2ff',chime:'#ff999d',haptics:'#ffa7dc',motion:'#7effcf',sleep:'#ffcf76',controls:'#a99bff',info:'#7dcaff'}
  const pattern=sprites[kind]
  pattern.forEach((row,y)=>[...row].forEach((pixel,x)=>{
   if(pixel==='.')return
@@ -377,6 +378,11 @@ function showSettings(start){
  preference('sleep','Screensaver',()=>preferences.idle?preferences.idle+' min':'Off',delta=>{
   preferences.idle=delays[(delays.indexOf(preferences.idle)+delta+delays.length)%delays.length]
  })
+ const shell=window.pocketwaveShell
+ if(shell){
+  list.classList.add('withFinish')
+  preference('finish','Color',()=>shell.name,delta=>shell.cycle(delta))
+ }
  row('controls','Controls',()=>change('controls'))
  row('info','System info',()=>change('info'))
  bind(Array.from(list.children,b=>[b]),start??0)
@@ -819,6 +825,7 @@ let motionFrame
 function frame(t){if(!document.hidden&&t-lastTime>90){draw(t/1000);lastTime=t}if(!still.matches)motionFrame=requestAnimationFrame(frame)}
 systemMotion.onchange=motionChanged
 function motionChanged(){
+ if(window.pocketwaveShell)window.pocketwaveShell.reduced=preferences.reduced
  stopPull?.()
  cancelAnimationFrame(motionFrame)
  document.documentElement.classList.toggle('reduceMotion',still.matches)
@@ -1305,6 +1312,7 @@ function startLoader(drawOcean){
  },fadeAt)
 }
 function setPower(on){
+ if(on&&window.pocketwaveShell?.align(()=>setPower(true)))return
  const fade=!on&&page!=='off'&&!still.matches
  clearTimeout(bootTimer)
  cancelAnimationFrame(introFrame)
@@ -1779,8 +1787,8 @@ function home(){quickOrigin=null;fromDetail=false;aboutLink=false;change('home',
 function back(){
  if(page==='record')change('music')
  else if(page==='detail')change('work')
- else if(page==='controls')change('settings',4)
- else if(page==='info')change('settings',5)
+ else if(page==='controls')change('settings',window.pocketwaveShell?5:4)
+ else if(page==='info')change('settings',window.pocketwaveShell?6:5)
  else if(page==='notes')change('info')
  else if(page==='studio'&&!mixer.hidden)showEditor($('#mix'))
  else if(page==='studio'&&fromDetail){fromDetail=false;change('detail',4)}

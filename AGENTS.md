@@ -22,7 +22,7 @@ Pocketwave is Cristian Jeffries’ interactive portfolio. Preserve the feeling o
 
 ## Physical design
 
-- Start with the four finishes in `index.html`. The 3D shell in `device/` approaches the D-pad directly without winding up or bouncing, holds for 250ms and turns into position. Keep Skip and reduced motion available. Overlay the original live LCD and controls from `handheld.html`, which also works alone as the classic fallback. Preserve the bezel and red power LED across finishes. Match the shoulders, Select and Start to each D-pad. Keep the Original arrow light mint.
+- Show the four finishes in `index.html` on the first visit. Remember the finish locally, skip the reveal on return and update it live from Settings → Color. Allow rotation while powered off and return to the front before booting. The 3D shell in `device/` approaches the D-pad directly without winding up or bouncing, holds for 250ms and turns into position. Keep Skip and reduced motion available. Overlay the original live LCD and controls from `handheld.html`, which also works alone as the classic fallback. Preserve the bezel and red power LED across finishes. Match the shoulders, Select and Start to each D-pad. Keep the Original arrow light mint.
 
 - The handheld is the whole site. Center it in one viewport. Keep the portfolio inside the LCD, including overlays, navigation and scrolling. No external header, page sections, decorative room scene or body scroll.
 - Preserve the translucent purple plastic, visible traces, screw heads, reflections, seams, recessed dark bezel, printed branding, status LED and speaker grille. Match the light direction and depth across parts. Ribbed L/R shoulders should emerge from behind the shell and follow its contours.

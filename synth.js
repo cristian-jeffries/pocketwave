@@ -55,19 +55,79 @@ function updateMix(){
  }
  updateTrackInfo()
 }
+// Claim media playback synchronously inside the first user gesture, before
+// creating the context. Leave the title chime on the browser's normal route.
+let previousSession,previewEnd,mediaOutput
+function requestPlayback(){
+ clearTimeout(previewEnd)
+ try{
+  const session=navigator.audioSession
+  if(!session)return false
+  if(session.type!=='playback'){
+   const previous=session.type
+   session.type='playback'
+   if(session.type!=='playback')return false
+   previousSession=previous
+  }
+  return true
+ }catch{return false}
+}
+function releasePlayback(){
+ clearTimeout(previewEnd)
+ mediaOutput?.pause()
+ if(previousSession===undefined)return
+ try{
+  const session=navigator.audioSession
+  if(session.type==='playback')session.type=previousSession
+ }catch{} // A browser can restrict session changes while backgrounded.
+ previousSession=undefined
+}
+function connectOutput(hasSession){
+ // Older iOS browsers route a media element through the media volume control.
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||
+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ if(!hasSession&&ios&&audio.createMediaStreamDestination){
+  try{
+   const output=new Audio()
+   const stream=audio.createMediaStreamDestination()
+   output.srcObject=stream.stream
+   if(output.srcObject===stream.stream){
+    mediaOutput=output
+    master.connect(stream)
+    return
+   }
+  }catch{} // Keep direct Web Audio if media streams aren't available.
+ }
+ master.connect(audio.destination)
+}
 function startAudio(){
+ const hasSession=requestPlayback()
  if(!audio){
   audio=new AudioContext()
   master=audio.createDynamicsCompressor()
   master.threshold.value=-10
   master.ratio.value=16
-  master.connect(audio.destination)
+  connectOutput(hasSession)
  }
- if(audio.state==='suspended')audio.resume()
+ if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{})
+ if(mediaOutput?.paused){
+  const output=mediaOutput
+  output.play().catch(error=>{
+   if(mediaOutput!==output||error.name==='AbortError')return
+   output.pause()
+   output.srcObject=null
+   mediaOutput=null
+   master.disconnect()
+   master.connect(audio.destination)
+  })
+ }
 }
 function note(track,row,time){
  if(!audible(track)||!track.volume)return
- if(!audio||audio.state==='suspended')startAudio()
+ if(time===undefined){
+  startAudio()
+  previewEnd=setTimeout(releasePlayback,650)
+ }
  if(!track.low){
   track.low=audio.createBiquadFilter()
   track.low.frequency.value=cutoff(track)
@@ -111,6 +171,7 @@ function disconnectTrack(track){
 function stopBeat(){
  clearInterval(beat);beat=null;col=-1
  tracks.forEach(disconnectTrack)
+ releasePlayback()
  pads.forEach(b=>b.classList.remove('playing'))
  $('#play').textContent='Play'
  drawLights()

@@ -4,7 +4,7 @@
 
 I’m Cristian Jeffries, a UI/UX designer, frontend developer and musician. I built Pocketwave as a handheld you can play in a browser. The screen is my portfolio, and the controls work all the way from the title screen to a 16-step synthesizer.
 
-Choose Original, Crimson, Graphite or Glacier. Use Left/Right and Enter or gamepad A to choose without a pointer. Watch the 3D reveal or select **Skip** to go straight to the powered-off handheld. Reload to choose again. Reduced motion skips the reveal. The [classic handheld](handheld.html) is also available if WebGL is unavailable.
+Choose Original, Crimson, Graphite or Glacier. Use Left/Right and Enter or gamepad A to choose without a pointer. Watch the 3D reveal or select **Skip** to go straight to the powered-off handheld. Your browser remembers the finish and skips the picker and reveal on return visits. Change it anytime under **Settings → Color**. While powered off, drag to inspect the handheld. Tap the shell to face forward, or tap the power switch to return and start up. Reduced motion skips the reveal. The [classic handheld](handheld.html) is also available if WebGL is unavailable.
 
 Switch on the handheld using the power switch beside the blinking red light, **P** on a keyboard or Start on a connected gamepad. The light stays red while powered on. Switching off stops playback and keeps your patterns until you reload.
 

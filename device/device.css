@@ -1,4 +1,4 @@
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{color-scheme:dark;--light:#7a50c0;--ink:#f5f4ff;--dim:#bab5cf}
 body{margin:0;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 52% 40%,color-mix(in srgb,var(--light) 32%,#110f1c),#0c0b16 77%);color:var(--ink);font:15px system-ui,sans-serif}
 small{font:600 11px monospace;letter-spacing:.12em;color:var(--dim)}
