@@ -1,5 +1,25 @@
 # Pocketwave CJ-01
 
+## Patch 1.7.0 — Handheld themes and 3D game cards — December 19, 2026
+
+Make Pocketwave your own with new scenery, screen colors and sounds. Watch the handheld tilt as the SpaceDorito card clicks into place and pops out when you exit.
+
+### Interface
+
+- Added Customize in Settings with a live landscape preview.
+- Added six achievements under Settings → Awards with progress saved in your browser.
+
+### Design
+
+- Added dawn, day, sunset and night scenes that can follow your local time.
+- Added six screen themes, including one that matches your handheld color.
+- Added a 3D card reader between the shoulder buttons.
+
+### Audio
+
+- Added Glass and Arcade sounds for power, navigation and game cards.
+- Added an option to turn off system sounds independently of music and games.
+
 ## Patch 1.6.0 — Play SpaceDorito inside Pocketwave — December 19, 2026
 
 Launch SpaceDorito from Projects and play on the handheld screen. Short on time? Choose Skip to portfolio to go straight to the main menu.

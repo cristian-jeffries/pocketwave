@@ -59,6 +59,10 @@ Pocketwave is Cristian Jeffries’ interactive portfolio. Preserve the feeling o
 - Keep one shared playback clock and one visible grid. Previous and next arrows cycle through independent tracks. Add starts blank. Mixer volume, mute and solo work during playback. Clear and Reset affect only the selected track and keep the transport running.
 - Keep Triangle, Sine, Saw, filter, Clear, Reset and Play/Stop. Switching voices preserves the pattern. Clear empties it. Reset restores the selected preset and filter. Stop playback on exit and when the page is hidden. Avoid duplicate timers and overlapping playback with Spotify.
 
+## Personalization
+
+- Keep Customize and Awards inside Settings. Apply the visitor’s local clock only to the title and idle landscape, with manual presets including the original Sunset. Preserve the approved robot sprite. Keep system cues independently switchable and out of Sound Lab and music playback. Keep achievements local and quiet. Keep the 3D card reader between the shoulders. Skip insertion and ejection with reduced motion.
+
 ## Checks before shipping
 
 - Run `node --check` on each changed script. For robot changes run `node --test tests/robot.test.js` to compare against the approved sprite and check both hands and feet through the loop. Keep the reference unchanged unless Cristian approves a redesign. Serve the root locally and inspect the console and asset requests. Check desktop, laptop, phone portrait, short phone landscape, browser zoom and reduced motion.

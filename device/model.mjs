@@ -152,6 +152,42 @@ export function build(portrait=false){
    for(const a of [.55,2.12])slab(g,.099,.017,.007,.006,.002,dark,x,y,.401).rotation.z=a
   }
  }
+ // Low-profile card reader between the shoulders, flush with the shell seam.
+ const reader=new T.Group()
+ device.add(reader)
+ reader.position.y=h/2
+ reader.rotation.x=-Math.PI/2
+ slab(reader,1.58,.36,.105,.065,.02,seam,0,0,0)
+ slab(reader,1.53,.315,.09,.045,.014,steel,0,0,.022)
+ slab(reader,1.46,.264,.075,.04,.012,key,0,0,.03)
+ slab(reader,1.34,.164,.043,.014,.005,new T.MeshBasicMaterial({color:'#060511'}),0,0,.048)
+ const chip=new T.Group()
+ device.add(chip)
+ chip.visible=false
+ const graphite=plastic('#222337',.34),gold=plastic('#eabc62',.29,.65)
+ slab(chip,1.24,1.29,.084,.113,.024,graphite,0,0,0)
+ slab(chip,1.15,1.11,.067,.017,.006,dark,0,-.036,.054)
+ slab(chip,.72,.036,.016,.016,.006,steel,0,.572,.054)
+ for(let i=-4;i<=4;i++){
+  slab(chip,.076,.29,.012,.01,.004,gold,i*.122,-.42,-.057)
+ }
+ let artwork
+ function labelCard(image){
+  if(artwork||!image?.naturalWidth)return
+  const map=texture(512,496,(g,w,h)=>{
+   g.fillStyle='#100d21';g.fillRect(0,0,w,h)
+   g.imageSmoothingEnabled=false
+   const size=Math.min(image.naturalWidth,image.naturalHeight)
+   g.drawImage(image,(image.naturalWidth-size)/2,(image.naturalHeight-size)/2,size,size*.76,0,63,w,h-123)
+   g.fillStyle='#ff716c';g.fillRect(0,0,w,63)
+   g.fillStyle='#211731';g.font='900 italic 40px Arial';g.fillText('POCKETWAVE',18,46)
+   g.font='bold 30px monospace';g.fillText('01',452,43)
+   g.fillStyle='#100d21';g.fillRect(0,h-60,w,60)
+   g.fillStyle='#83ffdb';g.font='bold 34px monospace';g.fillText('SPACEDORITO',18,h-20)
+   g.beginPath();g.moveTo(441,h-41);g.lineTo(483,h-41);g.lineTo(462,h-15);g.fill()
+  })
+  artwork=print(chip,1.105,1.065,0,-.036,.064,map)
+ }
  // Screen surround, recessed glass and printed model mark.
  const [bw,bh,by]=portrait?[5.56,6.2,1.075]:[7.31,4.59,.025]
  const [gw,gh,gy]=portrait?[5.18,5.52,1.198]:[6.82,4.015,.092]
@@ -331,5 +367,5 @@ export function build(portrait=false){
   rocker.rotation.x=.09*(held.has('down')-held.has('up'))
   rocker.rotation.y=.09*(held.has('right')-held.has('left'))
  }
- return {device,finish,pulse,actuate,targets,display:[0,gy,.524,gw,gh],w,h}
+ return {device,chip,labelCard,finish,pulse,actuate,targets,display:[0,gy,.524,gw,gh],w,h}
 }
