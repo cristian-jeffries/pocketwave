@@ -1,5 +1,19 @@
 # Pocketwave CJ-01
 
+## Patch 1.6.0 — Play SpaceDorito inside Pocketwave — December 19, 2026
+
+Launch SpaceDorito from Projects and play on the handheld screen. Short on time? Choose Skip to portfolio to go straight to the main menu.
+
+### Interface
+
+- Added a pause menu with options to resume, restart or exit the game.
+- Added a direct link to the main menu at #portfolio.
+
+### Controls
+
+- Added D-pad movement, A to shoot and B to boost in SpaceDorito.
+- Updated Start to pause or resume SpaceDorito during play.
+
 ## Patch 1.5.0 — Saved colors and handheld rotation — December 19, 2026
 
 Pocketwave remembers your color in this browser and skips the showcase on return visits. You can now turn the handheld around before switching it on.

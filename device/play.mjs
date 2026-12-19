@@ -6,6 +6,7 @@ import {createScene} from './scene.mjs'
 const canvas=document.querySelector('canvas')
 canvas.addEventListener('webglcontextlost',()=>location.replace('handheld.html'))
 
+let direct=location.hash==='#portfolio'
 const finishKey='pocketwave.finish'
 let saved=''
 try{saved=localStorage.getItem(finishKey)}catch{}
@@ -17,7 +18,7 @@ try{savedMotion=JSON.parse(localStorage.getItem('pocketwave.preferences'))?.redu
 const reduced={get matches(){return savedMotion||motion.matches}}
 // Keep the picker usable before the LCD takes over controller input.
 function navigatePicker(){
- const buttons=[...document.querySelectorAll('#palette button')]
+ const buttons=[...document.querySelectorAll('#palette button,#portfolio')]
  let last=''
  function move(step){
   const current=buttons.indexOf(document.activeElement)
@@ -50,7 +51,12 @@ function navigatePicker(){
  window.addEventListener('keydown',key)
  requestAnimationFrame(poll)
 }
-let color=preset>=0?preset:await new Promise(resolve=>{
+let color=preset>=0?preset:direct?0:await new Promise(resolve=>{
+ document.querySelector('#portfolio').onclick=()=>{
+  direct=true
+  document.documentElement.dataset.direct='1'
+  resolve(0)
+ }
  palette(async (index,name,button)=>{
   const picker=document.querySelector('main')
   if(picker.inert)return
@@ -78,7 +84,7 @@ const portrait=matchMedia('(max-aspect-ratio: 11/10)')
 const models=new Map()
 let model,raf,distance,shots
 let mounted=false
-let showcasing=preset<0&&!reduced.matches
+let showcasing=!direct&&preset<0&&!reduced.matches
 window.addEventListener('resize',resize)
 resize()
 if(showcasing)await showcase()
@@ -332,3 +338,4 @@ resize()
 frame.style.opacity='1'
 frame.style.visibility='visible'
 frame.contentWindow.focus()
+if(direct)frame.contentWindow.setPower(true,true)
