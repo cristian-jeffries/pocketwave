@@ -8,18 +8,22 @@ Switch on the handheld using the power switch beside the blinking red light, **P
 
 PW plays in full. During CJ Studios, A or B jumps to the shooting star. Wait for the sunset title screen before pressing another button.
 
-**Short on time?** Press **Start** (or **S**) on the sunset title screen for selected projects, my résumé and email. Press **A** to explore all six apps.
+**Short on time?** Press **Start** (or **S**) on the sunset title screen for selected projects, my résumé and email. Press **A** to explore all six apps. The **Menu** button on the launcher opens Quick Access. The header shows what **L/R** does on each screen where it works.
 
 ## Try a few things
 
-- In **Projects**, open *Interactive Instrument* to see how I connected sound, LEDs and a modular synth. Use the shoulder buttons to browse other projects.
-- In **Sound Lab**, press Start to hear the pattern. Choose **+** for a blank track, select a waveform and tap pads to layer notes over the loop. Use the on-screen arrows or L/R to cycle through up to eight tracks without moving the grid cursor. L/R also selects tracks in Mixer. Filter, Clear and Reset affect only the selected track. Reset restores its voice preset and filter.
-- In **Mixer**, use − and + for volume, Mute to silence a track or Solo to hear just the soloed tracks. Select a track name for Edit, Duplicate or Delete. Confirm deletion with a second press. B returns to the grid. Start controls playback for all tracks. Your patterns stay available until you reload or close the page.
-- In **Games** or **Projects**, open **Chill Fishing** or **SpaceDorito** and choose Play to launch the game in a new tab. **Music** links to my recordings on Spotify. **About** and **Contact / CV** cover my background and how to reach me.
+- In **Projects**, tap the view icon in the header or press **Select** (**V**) to switch between the default carousel and a grid. Portrait fits two rows of two. Landscape fits up to three rows of three. Scroll down for more projects. Use L/R to change categories and the D-pad to browse. Each category remembers its selection and grid position until you power off. Swipe the carousel or tap a neighboring cover to select it. Open a project with A or a tap. Use L/R to browse adjacent projects within the category.
+- In **Sound Lab**, press Select to hear the pattern. Choose **+** for a blank track, select a waveform and tap pads to layer notes over the loop. Use the on-screen arrows or L/R to cycle through up to eight tracks without moving the grid cursor. L/R also selects tracks in Mixer. Filter, Clear and Reset affect only the selected track. Reset restores its voice preset and filter.
+- In **Mixer**, use − and + for volume, Mute to silence a track or Solo to hear just the soloed tracks. Select a track name for Edit, Duplicate or Delete. Confirm deletion with a second press. B returns to the grid. Select controls playback for all tracks. Start opens Quick Access and stops playback. Closing it restores the selected pad or Mixer control. Your patterns stay available until you reload or close the page.
+- In project details, scroll with Up/Down. If the selected action is offscreen, A reveals it before activating it on a second press. In **Projects → Games**, open **Chill Fishing** or **SpaceDorito** and choose Play to launch the game in a new tab.
+- **Music** uses L/R for All, Albums and Singles. Browse covers with the D-pad and switch between carousel and grid with Select. A opens the tracklist. Browse with the D-pad, press A to play the highlighted track, or use L/R to switch tracks on multi-track releases. Select toggles the loaded preview. The times shown are full track lengths. B stops playback and returns to the collection. Spotify may limit playback to previews.
+- In **About**, use L/R, left/right or the tabs to browse Profile, Work, Education and Skills. Up/down scrolls the page. A opens Contact / CV.
+- In **Contact / CV**, use L/R or the D-pad to choose Email or Résumé. Press A to open your email app or download the PDF. Press Select to copy the email address.
+- **Settings** saves the title chime, motion preference and screensaver delay in this browser when storage is available. System follows your device’s motion preference. Reduced keeps the screensaver still. Use left/right to adjust a preference, or press A or tap the row to cycle values. Open Controls for the input guide or System info for the model, software version and patch notes. In Patch notes, use L/R or the on-screen arrows to browse releases. Scroll with Up/Down, touch or the mouse wheel. Unversioned local builds show “Local preview”.
 
 ## Controls
 
-L/R wraps within the current screen. On the launcher, use A to open the highlighted app. Music has one Spotify player, so L/R is inactive there.
+L/R wraps within the current screen except in project and game details, where it stops at the first and last items. On the launcher, use A to open the highlighted app. In Music, L/R changes categories or switches tracks within a release with multiple songs.
 
 Click or tap the screen and hardware controls, use a keyboard, or connect a standard gamepad in a supported browser.
 
@@ -29,11 +33,12 @@ Click or tap the screen and hardware controls, use a keyboard, or connect a stan
 | D-pad | Arrow keys | Move the selection |
 | A | A, Enter or Space | Open, activate or toggle a pad |
 | B | B, Escape or Backspace | Go back |
-| L / R | Q / E | Highlight apps, browse projects and games, switch tracks, turn About pages or select shortcuts and contact options |
-| Home | Home | Return to the menu, or open Quick Access from the title |
-| Start | S | Toggle Quick Access or play and stop Sound Lab |
+| L / R | Q / E | Highlight apps, filter Projects, browse details, select settings, switch tracks, turn About pages or select shortcuts and contact options |
+| Select | V | Switch Projects or Music layouts, toggle Spotify playback, play or stop Sound Lab and Mixer, or copy the email in Contact / CV |
+| — | Home | Return to the menu, or open Quick Access from the title |
+| Start | S | Toggle Quick Access |
 
-After a minute on the menu, the sunset screensaver fades in. Press a button or tap the screen to return to your selected app tile. A second press during the fade skips the animation. The screensaver stays off when reduced motion is enabled.
+After a minute on the menu, the sunset screensaver fades in. Press a button or tap the screen to return to your selected app tile. A second press during the fade skips the animation. The screensaver is still when reduced motion is enabled.
 
 ## Run locally
 
@@ -69,4 +74,4 @@ node .github/patch-notes.js origin/main
 node --test tests/*.test.js
 ```
 
-GitHub requires **Validate patch notes** to pass before merging. After the merge, Actions publishes the same notes as a [GitHub Release](https://github.com/cristian-jeffries/pocketwave/releases). The same workflow deploys a temporary copy to GitHub Pages. It appends the release number to the CSS, script and favicon URLs so browsers fetch fresh assets when they load the updated homepage. The homepage itself can remain cached briefly. Keep new public files in the copy list in `.github/prepare-pages.js` and update `tests/pages.test.js` for new asset references.
+GitHub requires **Validate patch notes** to pass before merging. After the merge, Actions publishes the same notes as a [GitHub Release](https://github.com/cristian-jeffries/pocketwave/releases). The same workflow deploys a temporary copy to GitHub Pages. It appends the release number to the CSS, script and favicon URLs so browsers fetch fresh assets when they load the updated homepage. The in-device reader loads the deployed CHANGELOG.md with the same release number. The homepage itself can remain cached briefly. Keep new public files in the copy list in `.github/prepare-pages.js` and update `tests/pages.test.js` for new asset references.

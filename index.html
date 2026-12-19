@@ -3,14 +3,14 @@
 <i class="slider"></i><i class="led"></i></button>
 <main aria-label="Cristian Jeffries handheld portfolio">
 <div class="internals" aria-hidden="true"></div><div class="rail left"><i class="screw"></i><div class="dpad" aria-label="Directional controls">
-<button data-key="up" aria-label="Up"></button><button data-key="left" aria-label="Left"></button><button data-key="right" aria-label="Right"></button><button data-key="down" aria-label="Down"></button></div><div class="system"><button data-key="home">HOME</button><button data-key="start">START</button></div></div>
+<button data-key="up" aria-label="Up"></button><button data-key="left" aria-label="Left"></button><button data-key="right" aria-label="Right"></button><button data-key="down" aria-label="Down"></button></div><div class="system"><button data-key="select" aria-keyshortcuts="V" title="Select (V)">SELECT</button><button data-key="start" aria-keyshortcuts="S" title="Quick Access (S)">START</button></div></div>
 <div class="bezel">
 <article id="lcd" inert><div id="display">
 <canvas id="sky" aria-hidden="true"></canvas>
 <div id="launch" class="starting"><canvas id="studioLogo" hidden width="240" height="320" role="img" aria-label="CJ Studios"></canvas><div id="boot"><canvas id="waterLogo" width="128" height="96" role="img" aria-label="PW">PW</canvas></div><button id="title" hidden aria-label="Press any button to start">
 <i class="wisps" aria-hidden="true"></i>
 <strong><canvas id="prompt">PRESS ANY BUTTON</canvas></strong></button></div>
-<section id="app" hidden><header><button id="path" title="Back"></button><small id="scaleLabel">C major</small></header>
+<section id="app" hidden><header><button id="path" title="Back"></button><small id="scaleLabel">C major</small><button id="layoutToggle" aria-keyshortcuts="V" aria-label="Switch to grid"></button><span id="shoulderHint"><b>L/R</b> <span></span></span></header>
 <div id="view"></div><div id="studio" hidden><div id="scopebox">
 <button id="prevTrack" aria-label="Previous track"></button>
 <div id="trackInfo" role="status"><span id="trackCount"></span><strong id="trackVoice"></strong></div>
@@ -20,7 +20,7 @@
 <button id="mix" aria-controls="mixer" aria-label="Mixer" title="Mixer"></button></div>
 <div id="mixer" hidden role="group" aria-label="Track mixer"></div>
 <div id="pads"></div><div id="controls"><button id="play">Play</button><button id="clear">Clear</button><button id="reset">Reset</button><button id="tone">Filter</button></div><input hidden id="filter" type="range" value="65"></div>
-<footer><span id="help" aria-live="polite"></span><span id="legend"><b>A</b> Select　<b>B</b> Back</span></footer></section>
+<span id="help" aria-live="polite"></span></section>
 <canvas hidden id="sectionPixels" aria-hidden="true"></canvas><canvas hidden id="pixels" aria-hidden="true"></canvas><button hidden id="rest">PRESS ANY BUTTON TO RESUME</button></div></article><div class="mark"><em>POCKET<span>WAVE</span></em>　CJ-01</div></div>
 <div class="rail right"><i class="screw"></i><div class="ab"><button data-key="b" aria-label="B, back">B</button><button data-key="a" aria-label="A, select">A</button></div><div class="speaker"></div></div>
 </main></div><template id="gameShots">

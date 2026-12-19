@@ -17,7 +17,7 @@ if (require.main === module) {
   const [tag, output] = process.argv.slice(2)
   const html = versionAssets(fs.readFileSync('index.html','utf8'), tag)
   fs.mkdirSync(output)
-  for (const file of ['console.css','art.js','main.js','synth.js','game.js','favicon.svg','spacedorito.png','chill-fishing.png','Cristian_Jeffries_Resume.pdf']) {
+  for (const file of ['CHANGELOG.md','console.css','art.js','main.js','synth.js','game.js','favicon.svg','spacedorito.png','chill-fishing.png','Cristian_Jeffries_Resume.pdf']) {
     fs.copyFileSync(file, path.join(output, file))
   }
   fs.writeFileSync(path.join(output,'index.html'), html)

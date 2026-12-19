@@ -1,5 +1,34 @@
 # Pocketwave CJ-01
 
+## Patch 1.2.0 — Project and music libraries — December 18, 2026
+
+Browse projects and music by flipping through covers or scanning a grid. Open a cartridge to see what I built, or pick a track to hear a Spotify preview.
+
+### Interface
+
+- Updated Projects to include Games as a category and remember your place in each category.
+- Added Settings for the title chime, motion and screensaver delay.
+- Added a patch notes reader under Settings → System info.
+- Updated About and Contact / CV with profile tabs and shortcuts for email and résumé downloads.
+
+### Controls
+
+- Added Select in place of Home to switch layouts, control playback or copy my email address.
+- Updated Start to open Quick Access from every app.
+
+### Design
+
+- Updated project details with cartridge artwork and separate Overview and My role sections.
+- Added jewel cases and a playback indicator to Music.
+
+### Audio
+
+- Added Spotify previews for 24 tracks across 10 releases.
+
+### Content
+
+- Updated my profile and the Desata PMS project description.
+
 ## Patch 1.1.2 — Patch notes archive — December 17, 2026
 
 You can now scan earlier releases by topic to find changes to Pocketwave.
