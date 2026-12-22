@@ -6,7 +6,9 @@ I’m Cristian Jeffries, a UI/UX designer, frontend developer and musician. I bu
 
 Choose **Skip to portfolio** to go directly to the menu, or share [the direct link](https://cristian-jeffries.github.io/pocketwave/#portfolio). This shortcut leaves your saved finish unchanged.
 
-Choose Original, Crimson, Graphite or Glacier. Use Left/Right and Enter or gamepad A to choose without a pointer. Watch the 3D reveal or select **Skip** to go straight to the powered-off handheld. Your browser remembers the finish and skips the picker and reveal on return visits. Change it anytime under **Settings → Color**. While powered off, drag to inspect the handheld. Tap the shell to face forward, or tap the power switch to return and start up. Reduced motion skips the reveal. The [classic handheld](handheld.html) is also available if WebGL is unavailable.
+Choose Original, Crimson, Graphite or Glacier. Use Left/Right and Enter or gamepad A to choose without a pointer. Watch the 3D reveal or select **Skip reveal** to go straight to the powered-off handheld. Your browser remembers the finish and skips the picker and reveal on return visits. Change it anytime under **Settings → Color**. While powered off, drag to inspect the handheld. Tap the shell to face forward, or tap the power switch to return and start up. Reduced motion skips the reveal. The [classic handheld](handheld.html) is also available if WebGL is unavailable.
+
+**Simple view** is the default. Open **Showroom** on the picker or in Settings to choose a finish on the pedestal. From Simple view, the Settings shortcut opens a separate showroom tab so you can keep your session. Your selection also updates the original tab. When the handheld is off, **Change finish** returns to the picker or lowers it back into the pedestal. Use **Skip return** to go straight to the buttons.
 
 Switch on the handheld using the power switch beside the blinking red light, **P** on a keyboard or Start on a connected gamepad. The light stays red while powered on. Switching off stops playback and keeps your patterns until you reload.
 
@@ -68,7 +70,7 @@ Open [localhost:8000](http://localhost:8000/). The site uses plain HTML, CSS, Ca
 
 | File | Purpose |
 | --- | --- |
-| `index.html`, `device/` | Finish selection, 3D model, showcase and control alignment. Local previews load Three.js from jsDelivr. Pages serves a verified copy alongside the site. |
+| `index.html`, `showroom.html`, `device/` | Finish selection, 3D model, showcase and control alignment. Local previews load Three.js from jsDelivr. Pages serves a verified copy alongside the site. |
 | `handheld.html` | Handheld structure, display and controls |
 | `console.css` | Shell materials, screen layouts, motion and responsive styles |
 | `art.js` | Pixel scenery and project illustrations |

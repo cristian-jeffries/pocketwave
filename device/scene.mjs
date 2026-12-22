@@ -17,5 +17,5 @@ export function createScene(canvas){
  kicker.position.set(5.6,-3.2,2.4);scene.add(kicker)
  key(3,2,-4,0xb5ceff,2.8)
  key(5,-2,2,0xe4ccff,.82)
- return {scene,camera,renderer,bounce}
+ return {scene,camera,renderer}
 }

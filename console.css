@@ -474,7 +474,8 @@ main{z-index:1}
 
 /* Handheld preferences and input reference */
 .settingsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,1fr) repeat(2,1.12fr);height:100%;gap:0 3cqw;font:bold min(1.05em,5.1cqh) monospace}
-.settingsList.withFinish{grid-template-rows:repeat(5,1fr) repeat(2,1.12fr)}
+.settingsList.withFinish{grid-template-rows:repeat(5,1fr) repeat(3,1.12fr)}
+.settingsList.withFinish .setting:last-child{grid-column:1/-1}
 .setting{display:flex;align-items:center;gap:1em;text-align:left;padding:0 1em;color:#e3e0f2;position:relative}
 .setting canvas{width:1.55em;flex:none}
 .setting:has(span){grid-column:1/-1;border-bottom:1px solid #aaa1ff25}

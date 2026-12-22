@@ -325,6 +325,8 @@ function theme(){
  for(const [i,key] of ['mint','shade','deep','surface'].entries())lcd.style.setProperty('--'+key,values[i])
  lcd.style.setProperty('--pet',values[0])
  lcd.dataset.theme=name
+ const finish=view.querySelector('[data-finish]')
+ if(finish)finish.textContent=window.pocketwaveShell.name
 }
 function scenery(){
  return preferences.scenery==='Auto'?skyPeriod(new Date().getHours()):preferences.scenery
@@ -478,6 +480,7 @@ function showSettings(start){
   }
   const output=document.createElement('span')
   output.textContent=value()
+  if(label==='Color')output.dataset.finish=''
   output.setAttribute('aria-live','polite')
   b.append(output)
  }
@@ -521,6 +524,7 @@ function showSettings(start){
   preference('finish','Color',()=>shell.name,delta=>{shell.cycle(delta);theme()})
  }
  row('finish','Customize',()=>change('custom'))
+ if(shell)row('finish','Showroom',()=>shell.openShowroom())
  row('award','Awards',()=>change('awards'))
  row('controls','Controls',()=>change('controls'))
  row('info','System info',()=>change('info'))
@@ -2243,7 +2247,8 @@ function back(){
  if(page==='record')change('music')
  else if(page==='detail')change('work')
  else if(['custom','awards','controls','info'].includes(page)){
-  change('settings',(window.pocketwaveShell?5:4)+['custom','awards','controls','info'].indexOf(page))
+  const sections=window.pocketwaveShell?['custom','showroom','awards','controls','info']:['custom','awards','controls','info']
+  change('settings',(window.pocketwaveShell?5:4)+sections.indexOf(page))
  }
  else if(page==='notes')change('info')
  else if(page==='studio'&&!mixer.hidden)showEditor($('#mix'))
@@ -2508,6 +2513,7 @@ document.addEventListener('keydown',e=>{
 // Standard controller layout. Read edges so holding a button never opens multiple screens.
 let held=new Set()
 function controller(){
+ if(window.frameElement?.inert){held.clear();requestAnimationFrame(controller);return}
  const device=Array.from(navigator.getGamepads?.()||[]).find(g=>g?.mapping==='standard')
  if(!device){
   for(const key of held){lift('pad-'+key);cartridge?.release('pad-'+key)}

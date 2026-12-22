@@ -134,7 +134,14 @@ export function build(portrait=false){
  const board=traces(portrait)
  slab(device,w-.05,h-.05,r-.014,.1,.036,seam,0,0,0)
  for(const g of [device,back]){
-  slab(g,w,h,r,.34,.126,resin,0,0,.208).renderOrder=1
+  const shell=slab(g,w,h,r,.34,.126,resin,0,0,.208)
+  shell.renderOrder=1
+  if(g===device){
+   // Keep the translucent resin intact, then depth-test the shoulder ink
+   // against its actual curved surface after the other transparent details.
+   const mask=new T.MeshBasicMaterial({transparent:true,colorWrite:false,depthWrite:true})
+   mesh(g,shell.geometry,mask,0,0,.208).renderOrder=5
+  }
   // Raised lip around the outside of the injection-molded shell.
   const lip=rounded(w-.18,h-.18,r-.089)
   lip.holes.push(rounded(w-.23,h-.23,r-.114))
@@ -216,7 +223,7 @@ export function build(portrait=false){
   const x=side*(portrait?1.76:3.62)
   const top=h/2,start=device.children.length
   slab(device,1.68,.49,.19,.51,.085,controls,x,top-.054,-.014)
-  text(device,side<0?'L':'R',.26,.222,x,top+.076,.244)
+  text(device,side<0?'L':'R',.26,.222,x,top+.076,.244).renderOrder=6
   for(let i=0;i<15;i++){
    const dx=(i-7)*.092
    if(Math.abs(dx)<.18)continue
@@ -358,7 +365,7 @@ export function build(portrait=false){
   slider.position.y=on ? .1 : 0
   for(const [name,part] of Object.entries(parts)){
    const pressed=held.has(name)
-   if(name==='l'||name==='r')part.position.y=pressed?-.074:0
+   if(name==='l'||name==='r')part.position.y=pressed?-.042:0
    else if(name==='start'||name==='select')part.position.z=pressed ? .401 : .423
    else part.position.z=pressed?-.046:0
   }

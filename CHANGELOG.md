@@ -1,15 +1,34 @@
 # Pocketwave CJ-01
 
-## Patch 1.8.0 — Title and menu music — December 22, 2026
+## Patch 1.8.0 — A new showroom and soundtrack — December 22, 2026
 
-Lakeside changes with the light on the title screen. Enter the menu and Boardwalk picks up on the same chord.
+Pick a finish in Simple view or watch the showroom light up in your colors. Pocketwave also has a new soundtrack, from the lake at startup to the menu and apps.
+
+### Interface
+
+- Added an optional 3D showroom to the finish picker and Settings.
+- Added Change finish while the handheld is off.
+
+### Controls
+
+- Added a power guide beside the switch.
 
 ### Design
 
+- Updated the finish buttons to press into place.
+- Added a reversible pedestal reveal with lighting that matches your finish.
+- Improved the handheld’s shadow as you rotate it.
+- Fixed lighting changes caused by moving the mouse.
 - Fixed a gap under the D-pad when viewed from the side.
+- Fixed shoulder labels clipping when pressed.
+
+### Accessibility
+
+- Added shortcuts to skip the showroom animations.
 
 ### Audio
 
+- Added mechanical sounds for the showroom doors and pedestal.
 - Added background music that pauses in Sound Lab, during Spotify playback and when the handheld goes idle.
 - Added underwater sounds to the PW intro and timed impacts and a comet swoosh to CJ Studios.
 - Updated the buttons, power switch and game card with soft mechanical sounds.

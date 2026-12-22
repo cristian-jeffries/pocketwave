@@ -1,0 +1,6 @@
+html.unlit{background:#080911}
+html::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1000;background:#080911;opacity:0}
+html.unlit::after{opacity:1;pointer-events:auto}
+html.leaving::after{transition:opacity .34s cubic-bezier(.42,0,.78,1)}
+html.light-up::after{transition:opacity .66s cubic-bezier(.28,.02,.25,1)}
+@media(prefers-reduced-motion:reduce){html::after{transition:none!important}}
