@@ -1,0 +1,49 @@
+body{background:#e8e5de;color:white;font-family:system-ui,sans-serif}
+#rig,#backdrop{position:absolute;inset:0;transform-origin:center}
+#rig iframe{position:absolute}
+#backdrop{pointer-events:none}
+[data-stage=rest] #rig{transform:translateY(var(--raise)) scale(var(--scale));animation:float 5s ease-in-out infinite}
+@keyframes float{50%{translate:0 -.76vh}}
+:is([data-stage=rest],[data-stage=play]) :is(#rig,#backdrop){transition:transform .9s cubic-bezier(.3,0,.1,1),filter .95s}
+[data-stage=play] #backdrop{filter:brightness(.27) saturate(1.65) blur(4px);transform:scale(1.19)}
+#hint,nav,#advance,#portfolio,#choices{position:fixed;z-index:3;bottom:max(15px,3vh);font-weight:500;color:#fff;background:#191918cb;backdrop-filter:blur(20px);border:1px solid #ffffff45;border-radius:35px;box-shadow:0 5px 18px #1e120e1a;font-size:13px;white-space:nowrap;letter-spacing:.01em}
+nav,#hint,#choices{left:50%;transform:translateX(-50%);padding:4px;display:flex;align-items:center}
+nav a,#advance,#portfolio,#hint{padding:10px 17px;border-radius:35px}
+nav a[aria-current],nav a:hover,#advance:hover,#portfolio:hover{background:#fff;color:#222}
+nav a span{margin-left:3px}
+#advance{right:2%;top:3%;bottom:auto}
+#portfolio{left:2%;top:3%;transform:none;bottom:auto}
+#hint{top:4%;bottom:auto;pointer-events:none}
+#choices:not(:focus-within){clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+#choices{bottom:15%}
+#choices button{padding:6px}
+#hint:empty,[hidden],:is([data-stage=play],[data-stage=tour],[data-stage=lift]) nav{display:none}
+@media(max-width:700px),(max-height:510px){nav a span{display:none}nav a,#advance,#portfolio,#hint{padding:7px 13px;font-size:12px}nav{bottom:2%}}
+.still #rig,.still #backdrop{animation:none;transition:none}
+[data-stage=pick] nav{top:3%;bottom:auto;left:auto;right:2%;transform:none}
+@media(max-width:710px){[data-stage=pick] nav{top:auto;bottom:2%;right:50%;transform:translateX(50%)}}
+@media(max-width:710px) and (orientation:landscape){[data-stage=pick] nav{top:2%;bottom:auto;right:2%;transform:none}}
+
+[data-stage=seal] nav,[data-stage=seal] #portfolio,#choices[hidden]{display:none}
+@media(max-width:710px){nav a{padding:8px 10px}}
+
+#angle{background:transparent;color:white;font:inherit;padding:8px 12px;cursor:pointer;border-radius:24px}
+#angle:hover{background:#ffffff24}
+body:not([data-stage=pick]) #angle{display:none}
+nav a{padding:9px 11px}
+@media(max-width:930px){nav a span{display:none}}
+@media(max-width:420px){nav a,#angle{padding:8px}}
+
+body{background:radial-gradient(ellipse 70% 42% at 50% 75%,color-mix(in srgb,var(--light) 20%,#eef0f9),transparent 98%),linear-gradient(#fcfcff,#f2f2f9 52%,#e7e8ef)}
+#backdrop{opacity:0}
+body:before{content:"";position:fixed;inset:0;background:#090a12;opacity:0;transition:opacity .55s}
+body[data-stage=play]:before{opacity:.74}
+body:after{content:"";position:fixed;pointer-events:none;left:50%;top:var(--floor,88%);width:var(--foot,66%);height:10vh;transform:translate(-50%,-50%);background:radial-gradient(ellipse closest-side,#13112542,transparent);opacity:var(--shade,0)}
+#rig{z-index:1}
+[data-stage=rest] #rig{animation:none}
+nav,body:not([data-stage=rest]) #return,body:not([data-stage=pick]) nav{display:none}
+body[data-stage=pick] nav{display:flex}
+#return{position:fixed;z-index:4;bottom:max(5px,2vh);left:50%;transform:translateX(-50%);background:#ffffff85;border:1px solid #25253f24;border-radius:50px;color:#49495f;padding:9px 16px;font:550 13px system-ui}
+#return:hover{background:white}
+@media(max-height:510px){#return{padding:5px 12px;font-size:12px;bottom:3px}}
+@media(prefers-reduced-motion:reduce){body:before{transition:none}}

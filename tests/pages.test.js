@@ -39,6 +39,7 @@ test('Pages ships the patch archive and both versioned game thumbnails',t=>{
       assert.ok(read('device/'+file).length)
     }
   }
+  assert.deepEqual(fs.readFileSync(path.join(output,'hardware.wav')),fs.readFileSync('hardware.wav'))
   assert.deepEqual(fs.readFileSync(path.join(output,'CHANGELOG.md')),fs.readFileSync('CHANGELOG.md'))
   for(const file of ['spacedorito.png','chill-fishing.png']){
     assert.ok(page.includes('src="'+file+'?v=1.2.3"'))
@@ -58,4 +59,33 @@ test('handheld reader preserves every title, date, summary and categorized bulle
   ].join('\n\n'))
   assert.equal('# Pocketwave CJ-01\n\n'+entries.join('\n\n')+'\n',archive)
   assert.throws(()=>parse('<html>Not found</html>'),/Missing patch notes/)
+})
+
+test('showroom links retain the picker fragment after cache busting',()=>{
+  assert.equal(versionAssets('"showroom.html#enter"','v1.8.0'),'"showroom.html?v=1.8.0#enter"')
+  assert.equal(versionAssets('"#enter"','v1.8.0'),'"#enter"')
+})
+
+test('both view entry points and their lazy dependencies ship together',t=>{
+  const path=require('node:path')
+  const output=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'pw-showroom-'))
+  t.after(()=>fs.rmSync(output,{recursive:true,force:true}))
+  require('node:child_process').execFileSync(process.execPath,['.github/prepare-pages.js','v1.8.0',output])
+  const seen=new Set()
+  function visit(file){
+    if(seen.has(file))return
+    seen.add(file)
+    const source=fs.readFileSync(path.join(output,file),'utf8')
+    if(!/\.(html|mjs)$/.test(file)||file==='handheld.html')return
+    for(const [,url] of source.matchAll(/["']([.\w/-]+\.(?:css|m?js|html|svg|wav)(?:\?[^"'#]+)?(?:#[\w-]+)?)["']/g)){
+      assert.match(url,/\?v=1\.8\.0(#enter)?$/,file+' references '+url)
+      const base=url.startsWith('./')?path.dirname(file):'.'
+      visit(path.join(base,url.split('?')[0]))
+    }
+  }
+  visit('index.html')
+  for(const name of ['showroom.html','showroom.css','studio.css','view-fade.js','view-fade.css','power-guide.css',
+    'device/power-guide.mjs','device/showroom-audio.mjs','device/space.mjs','hardware.wav','handheld.html']){
+    assert.ok(seen.has(name),name)
+  }
 })

@@ -1,0 +1,22 @@
+.powerGuide{position:absolute;z-index:5;width:0;height:0;pointer-events:none;transform-origin:0 0;--ink:#292638;--direction:1;--pad:14px}
+.powerGuide[hidden],body:not([data-stage=rest]) .powerGuide{display:none}
+.powerGuide i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--tone);box-shadow:0 0 1px 1px #29233655,inset 0 0 1px #29233677;opacity:0;animation:switchEcho 2.4s 2s infinite ease-out}
+.powerGuide button{pointer-events:none;position:absolute;left:0;top:-22px;display:flex;align-items:center;height:44px;gap:8px;padding:0 5px 0 var(--pad);color:var(--ink);font:500 13px/1.2 system-ui,sans-serif;letter-spacing:.015em;white-space:nowrap;cursor:pointer;opacity:0;visibility:hidden;animation:guideIn .4s 2s forwards}
+.powerGuide.enabled button{pointer-events:auto}
+.powerGuide svg{flex:none;animation:nudge 1.7s 2s ease-in-out infinite}
+.powerGuide span{opacity:0;animation:guideIn .44s 5s forwards}
+.powerGuide.reverse{--direction:-1}
+.powerGuide.reverse button{left:auto;right:0;flex-direction:row-reverse;padding:0 var(--pad) 0 5px}
+.powerGuide.reverse svg{scale:-1 1}
+.powerGuide.compact{--pad:12px}
+.powerGuide.compact button{padding-right:0}
+.powerGuide.compact svg{width:22px}
+.powerGuide.compact span{position:absolute;top:40px;left:8px;font-size:11px;white-space:normal;text-align:center;width:44px}
+.powerGuide.compact.reverse span{left:auto;right:8px}
+.powerGuide.tiny span{left:4px;width:36px;font-size:10px}
+.powerGuide.tiny.reverse span{left:auto;right:4px}
+.powerGuide.quiet i,.powerGuide.quiet svg{animation:none}
+.powerGuide.quiet button,.powerGuide.quiet span{animation-duration:0s}
+@keyframes guideIn{from{visibility:visible;opacity:0}to{visibility:visible;opacity:1}}
+@keyframes switchEcho{0%{transform:scale(.68);opacity:0}12%{opacity:.85}72%,100%{transform:scale(1.95);opacity:0}}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(calc(var(--direction)*5px))}}

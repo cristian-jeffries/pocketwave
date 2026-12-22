@@ -1,0 +1,71 @@
+:root{color-scheme:light;--ink:#262638;--dim:#52536a;--light:#a59beb}
+body{background:#f3f4fa;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#backdrop,#rig{position:absolute;inset:0}
+#backdrop{background:radial-gradient(ellipse 70% 42% at 50% 75%,color-mix(in srgb,var(--light) 20%,#eef0f9),transparent 98%),linear-gradient(#fcfcff,#f2f2f9 52%,#e7e8ef);transition:filter .55s}
+#backdrop:after{content:'';position:absolute;left:var(--shadow-x,50%);top:var(--shadow-y,85%);width:var(--shadow-width,68%);height:var(--shadow-depth,9vh);transform:translate(-50%,-50%) rotate(var(--shadow-angle,0deg));background:radial-gradient(ellipse closest-side,#13112542,transparent);opacity:0;transition:opacity .6s}
+body:is([data-stage=lift],[data-stage=rest]) #backdrop:after{opacity:var(--shadow-opacity,.85)}
+#rig{--idle-size:.96;transform:scale(var(--idle-size));transform-origin:center}
+#rig iframe{position:absolute}
+[data-stage=rest] #rig{animation:none}
+@keyframes float{50%{translate:0 -.7vh}}
+body:is([data-stage=rest],[data-stage=play]) #rig{transition:transform .48s cubic-bezier(.23,.76,.23,1)}
+[data-stage=play] #rig{transform:none}
+[data-stage=play] #backdrop{filter:brightness(.27) saturate(1.8)}
+main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(27px,7vh,70px)}
+#intro,#palette,#portfolio{position:static;transform:none}
+#intro small{font:800 italic 14px system-ui;letter-spacing:.13em;color:#56566c}
+#intro b{font-size:12px;padding:0 .4em}
+h1{font-weight:650;font-size:clamp(30px,5.3vw,64px);margin:.22em 0 0;line-height:1.14}
+#palette{width:auto;gap:clamp(12px,3.5vw,56px)}
+#palette button{min-width:0;padding:0;gap:clamp(18px,3vh,32px);color:#343448;font-size:clamp(12px,1.7vw,16px);font-weight:550}
+#palette i{display:block;width:min(18vw,144px,22vh);background:linear-gradient(160deg,#999aa8,#ffffff 45%,#bfc0cc 78%,#fff);box-shadow:0 1px 2px #fff,0 6px 9px #22233b25,0 13px 19px -7px #26244335,inset 1px 2px 2px white;transition:none}
+#palette i:before,#palette i:after{content:'';position:absolute;border-radius:50%;width:auto;height:auto;transform:none}
+#palette i:before{inset:5%;background:linear-gradient(#272634,#666677 75%,#ababba);box-shadow:0 1px 2px white,inset 0 2px 3px #0009}
+#palette i:after{inset:7.5% 8% 10%;background:radial-gradient(ellipse 73% 42% at 38% 6%,#fff6,transparent 78%),radial-gradient(ellipse 67% 65% at 53% 38%,var(--shell) 53%,color-mix(in srgb,var(--shell) 84%,#09081e) 88%,var(--shell));box-shadow:inset 0 2px 3px #fffb,inset 0 -3px 4px #0003,0 3px 0 var(--accent),0 5px 5px #0008}
+/* The bezel stays seated. Only the colored cap travels into its socket. */
+#palette button:hover i{transform:none}
+#palette i::after{transition:transform 130ms ease-out,box-shadow 130ms ease-out,filter 130ms ease-out}
+@media(hover:hover){
+ main:not([inert]) #palette button:hover i::after{
+  transform:translateY(1.15%) scale(.995);filter:brightness(1.06);
+  box-shadow:inset 0 1px 3px #fff9,inset 0 -2px 4px #0003,0 2px 0 var(--accent),0 3px 4px #0007
+ }
+}
+main #palette button:is(:active,.pressed) i::after,main:not([inert]) #palette button:active i::after{
+ transform:translateY(3.6%) scale(.974);filter:brightness(.94);transition-duration:75ms;
+ box-shadow:inset 0 4px 7px #100f284a,inset 0 -1px 2px #fffa,0 0 0 var(--accent),0 1px 1px #0005
+}
+@media(prefers-reduced-motion:reduce){#palette button i::after{transition:none!important}}
+#portfolio,#show,#again,#advance,#hint{display:flex;align-items:center;gap:7px;font-size:13px;color:#49495f;font-weight:550;padding:10px 16px;border-radius:50px;white-space:nowrap}
+#portfolio{color:white;background:#28283a;box-shadow:0 5px 14px #20203820;padding:13px 22px;font-size:14px}
+#portfolio span{color:#fff}
+nav,#advance,#hint{position:fixed;z-index:3}
+nav{right:3%;top:4%;display:flex;gap:8px}
+#show,#again,#advance{border:1px solid #25253f24;background:#ffffff5c}
+#show:hover,#again:hover,#advance:hover{background:white}
+#advance{right:3%;bottom:4%}
+#hint{top:4%;left:50%;transform:translateX(-50%);pointer-events:none}
+#hint:empty,#advance[hidden],body:not([data-stage=rest]) #again,body:is([data-stage=play],[data-stage=lift],[data-stage=select]) nav{display:none}
+[data-stage=rest] nav{top:auto;bottom:3%;right:50%;transform:translateX(50%)}
+@media(max-height:510px){main{gap:18px}#intro small{font-size:10px}h1{font-size:30px}#palette button{gap:10px}#portfolio,#show,#again,#advance,#hint{padding:7px 12px;font-size:12px}[data-stage=rest] nav{bottom:1%}#hint{top:1%}}
+@media(max-width:600px){#palette{gap:4vw}#intro small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#rig,#backdrop,#backdrop:after{animation:none!important;transition:none!important}}
+#rig iframe{color-scheme:dark}
+[data-stage=rest] #show{display:none}
+
+#rig .powerGuide.edge{--pad:5px}
+#rig .powerGuide.edge svg{width:13px;animation-name:nearSwitch}
+#rig .powerGuide.edge span{width:15px;white-space:nowrap;writing-mode:vertical-rl;font-size:11px;left:5px;top:37px}
+#rig .powerGuide.edge.reverse span{left:auto;right:5px}
+@keyframes nearSwitch{50%{transform:translateX(calc(var(--direction)*2px))}}
+[data-stage=rest].tight nav{bottom:4px}
+[data-stage=rest].tight #again{padding:4px 12px;font-size:12px}
+[data-stage=rest].corner nav{left:7px;right:auto;transform:none;bottom:6px}
+[data-stage=rest].corner #again{font-size:0;padding:4px 6px;gap:0;background:#fff}
+[data-stage=rest].corner #again:before{content:'↺';font:18px/1 system-ui}
+@media(prefers-reduced-motion:no-preference){
+ .refinish #backdrop,.refinish nav{animation:restoreLight .42s ease-out backwards}
+ .refinish main{animation:restorePicker .4s cubic-bezier(.2,.7,.25,1) backwards}
+}
+@keyframes restoreLight{from{opacity:0}}
+@keyframes restorePicker{from{opacity:0;translate:0 8px;scale:.98}}

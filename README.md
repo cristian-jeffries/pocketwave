@@ -6,7 +6,9 @@ I’m Cristian Jeffries, a UI/UX designer, frontend developer and musician. I bu
 
 Choose **Skip to portfolio** to go directly to the menu, or share [the direct link](https://cristian-jeffries.github.io/pocketwave/#portfolio). This shortcut leaves your saved finish unchanged.
 
-Choose Original, Crimson, Graphite or Glacier. Use Left/Right and Enter or gamepad A to choose without a pointer. Watch the 3D reveal or select **Skip** to go straight to the powered-off handheld. Your browser remembers the finish and skips the picker and reveal on return visits. Change it anytime under **Settings → Color**. While powered off, drag to inspect the handheld. Tap the shell to face forward, or tap the power switch to return and start up. Reduced motion skips the reveal. The [classic handheld](handheld.html) is also available if WebGL is unavailable.
+Choose Original, Crimson, Graphite or Glacier. Use Left/Right and Enter or gamepad A to choose without a pointer. Watch the 3D reveal or select **Skip reveal** to go straight to the powered-off handheld. Your browser remembers the finish and skips the picker and reveal on return visits. Change it anytime under **Settings → Color**. While powered off, drag to inspect the handheld. Tap the shell to face forward, or tap the power switch to return and start up. Reduced motion skips the reveal. The [classic handheld](handheld.html) is also available if WebGL is unavailable.
+
+**Simple view** is the default. Open **Showroom** on the picker or in Settings to choose a finish on the pedestal. From Simple view, the Settings shortcut opens a separate showroom tab so you can keep your session. Your selection also updates the original tab. When the handheld is off, **Change finish** returns to the picker or lowers it back into the pedestal. Use **Skip return** to go straight to the buttons.
 
 Switch on the handheld using the power switch beside the blinking red light, **P** on a keyboard or Start on a connected gamepad. The light stays red while powered on. Switching off stops playback and keeps your patterns until you reload.
 
@@ -29,7 +31,9 @@ From the top row of a section, press **Up** to reach its tabs or header. Use **L
 
 ### Personalization
 
-Open **Settings → Customize** to choose a landscape, screen theme or system sounds. Auto follows local time. Dawn starts at 5 am, Day at 10 am, Sunset at 5 pm and Night at 8 pm. The Shell theme matches accents to the current finish. Glass and Arcade play short synthesized cues. Off silences those cues independently of the title chime, Sound Lab and games.
+Open **Settings → Customize** to choose a landscape, screen theme or system sounds. Auto follows local time. Dawn starts at 5 am, Day at 10 am, Sunset at 5 pm and Night at 8 pm. The Shell theme matches accents to the current finish. Menu music controls both soundtracks. Lakeside follows the time of day on the robot title screen, with a soft breeze when the robot blows the dandelion. Boardwalk picks up on the same chord as you enter the menu. It continues across apps and games, pauses during Sound Lab, Spotify playback, idle mode and hidden tabs, and resumes in place. Interface controls the Glass and Arcade navigation tones. Hardware toggles physical button, power switch and cartridge sounds, including clicks while powered off. Startup toggles the underwater PW soundscape, CJ Studios impacts and comet. The title chime, Sound Lab and games remain separate.
+
+Hardware samples are trimmed and normalized from [Kenney UI Audio](https://kenney.nl/assets/ui-audio) (CC0). `hardware.wav` contains mouseclick1, mouserelease1 and switches 1, 9, 13, 18, 28 and 37 in quarter-second slots. PW, the CJ Studios impacts and the comet use synthesized audio.
 
 **Settings → Awards** shows six achievements and their unlock conditions. Progress is local to this browser. Launching SpaceDorito tilts the handheld forward to show a thin game card sliding into the reader between L and R. Exit game tips the device forward again and pops the card out before returning to the project. The classic handheld uses an on-screen launch animation. Reduced motion skips cartridge animations.
 
@@ -66,7 +70,7 @@ Open [localhost:8000](http://localhost:8000/). The site uses plain HTML, CSS, Ca
 
 | File | Purpose |
 | --- | --- |
-| `index.html`, `device/` | Finish selection, 3D model, showcase and control alignment. Local previews load Three.js from jsDelivr. Pages serves a verified copy alongside the site. |
+| `index.html`, `showroom.html`, `device/` | Finish selection, 3D model, showcase and control alignment. Local previews load Three.js from jsDelivr. Pages serves a verified copy alongside the site. |
 | `handheld.html` | Handheld structure, display and controls |
 | `console.css` | Shell materials, screen layouts, motion and responsive styles |
 | `art.js` | Pixel scenery and project illustrations |

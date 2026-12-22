@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pocketwave • Showroom</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="device/device.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<link rel="stylesheet" href="showroom.css">
+<link rel="stylesheet" href="power-guide.css">
+<link rel="stylesheet" href="view-fade.css">
+<script src="view-fade.js"></script>
+</head>
+<body data-showroom>
+<canvas id="backdrop"></canvas>
+<div id="rig"><canvas id="view"></canvas></div>
+<button id="return">Change finish</button><div id="hint"></div>
+<nav aria-label="Showroom"><a data-crossing href="index.html#enter">← Simple view</a><button id="angle">Room view</button><a id="again" href="#enter">↺ Replay</a></nav>
+<button id="advance" hidden>Skip reveal</button>
+<button id="portfolio">Skip to portfolio →</button>
+<div id="choices" hidden></div>
+<script type="module">
+import('./device/play.mjs').catch(error=>{
+ console.error(error)
+ location.replace('handheld.html'+(document.documentElement.dataset.direct||location.hash==='#portfolio'?'#portfolio':''))
+})
+</script>
+</body></html>

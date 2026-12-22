@@ -219,6 +219,7 @@ function mountTrack(i,requested){
  const box=$('.spotifyFrame')
  box.replaceChildren(document.createElement('div'))
  const state=activePlayer={track:i,requested}
+ syncBoardwalk()
  const selected=rows[i][0]
  for(const [row] of rows){
   row.classList.remove('playing','loading')
@@ -257,7 +258,9 @@ function mountTrack(i,requested){
     if(state.requested)controller.play()
    })
    controller.addListener('playback_update',event=>{
-    if(activePlayer===state&&state.ready)selected.classList.toggle('playing',!event.data.isPaused&&!event.data.isBuffering)
+    if(activePlayer!==state||!state.ready)return
+    trackPlayback(state,event.data.isPaused)
+    selected.classList.toggle('playing',state.playing&&!event.data.isBuffering)
    })
   })
  }).catch(fallback)
@@ -322,6 +325,8 @@ function theme(){
  for(const [i,key] of ['mint','shade','deep','surface'].entries())lcd.style.setProperty('--'+key,values[i])
  lcd.style.setProperty('--pet',values[0])
  lcd.dataset.theme=name
+ const finish=view.querySelector('[data-finish]')
+ if(finish)finish.textContent=window.pocketwaveShell.name
 }
 function scenery(){
  return preferences.scenery==='Auto'?skyPeriod(new Date().getHours()):preferences.scenery
@@ -382,7 +387,7 @@ function showAwards(start){
 let soundContext,lastCue=-Infinity
 function cue(name){
  if(preferences.sounds==='Off'||!window.AudioContext||document.hidden)return
- const notes={move:[740],ok:[660,990],back:[660,440],on:[330,495,660],off:[495,330],insert:[165,110],eject:[165,330]}[name]
+ const notes={move:[740],ok:[660,990],back:[660,440]}[name]
  const now=performance.now()
  if(!notes||now-lastCue<45)return
  lastCue=now
@@ -395,7 +400,7 @@ function cue(name){
    const length=name==='move' ? .055 : arcade ? .09 : .15
    o.type=arcade?'square':'sine'
    o.frequency.setValueAtTime(hz,t)
-   o.frequency.exponentialRampToValueAtTime(hz*(name==='insert' ? .38 : 1.03),t+length)
+   o.frequency.exponentialRampToValueAtTime(hz*1.03,t+length)
    v.gain.setValueAtTime(.0001,t)
    v.gain.linearRampToValueAtTime((arcade ? .009 : .036)*(name==='move' ? .55 : 1),t+.005)
    v.gain.exponentialRampToValueAtTime(.0001,t+length)
@@ -405,12 +410,13 @@ function cue(name){
  }catch{}
 }
 
-const preferences={theme:'Classic',scenery:'Auto',sounds:'Glass',chime:true,haptics:true,reduced:false,idle:1}
+const preferences={theme:'Classic',scenery:'Auto',sounds:'Glass',bgm:true,hardware:true,startup:true,chime:true,haptics:true,reduced:false,idle:1}
 const delays=[1,2,5,0]
 const settingsKey='pocketwave.preferences'
 try{
  const saved=JSON.parse(localStorage.getItem(settingsKey))
  for(const [key,values] of Object.entries(styles))if(values.includes(saved?.[key]))preferences[key]=saved[key]
+ for(const key of ['hardware','startup','bgm'])if(typeof saved?.[key]==='boolean')preferences[key]=saved[key]
  if(typeof saved?.chime==='boolean')preferences.chime=saved.chime
  if(typeof saved?.haptics==='boolean')preferences.haptics=saved.haptics
  if(typeof saved?.reduced==='boolean')preferences.reduced=saved.reduced
@@ -421,6 +427,9 @@ const still={get matches(){return preferences.reduced||systemMotion.matches}}
 document.documentElement.classList.toggle('reduceMotion',still.matches)
 
 const softwareVersion=new URL(document.currentScript.src).searchParams.get('v')
+const audioVersion=softwareVersion?'?v='+softwareVersion:''
+const effects=deviceAudio('hardware.wav'+audioVersion)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)effects.stop()})
 function settingsIcon(kind){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=16
@@ -471,6 +480,7 @@ function showSettings(start){
   }
   const output=document.createElement('span')
   output.textContent=value()
+  if(label==='Color')output.dataset.finish=''
   output.setAttribute('aria-live','polite')
   b.append(output)
  }
@@ -478,7 +488,7 @@ function showSettings(start){
   list.classList.add('customList')
   list.innerHTML='<div class="landscapePreview"><canvas aria-hidden="true"></canvas><small></small></div>'
   landscapePreview()
-  for(const [key,label,kind] of [['scenery','Scenery','sleep'],['theme','Theme','finish'],['sounds','Sounds','chime']]){
+  for(const [key,label,kind] of [['scenery','Scenery','sleep'],['theme','Theme','finish'],['sounds','Interface','chime']]){
    const choices=styles[key]
    preference(kind,label,()=>preferences[key],delta=>{
     preferences[key]=choices[(choices.indexOf(preferences[key])+delta+choices.length)%choices.length]
@@ -487,6 +497,15 @@ function showSettings(start){
     if(key==='sounds')cue('ok')
    })
   }
+  preference('chime','Menu music',()=>preferences.bgm?'On':'Off',()=>{
+   preferences.bgm=!preferences.bgm
+   syncBoardwalk()
+  })
+  preference('haptics','Hardware',()=>preferences.hardware?'On':'Off',()=>{
+   preferences.hardware=!preferences.hardware
+   if(preferences.hardware)effects.hardware('a')
+  })
+  preference('chime','Startup',()=>preferences.startup?'On':'Off',()=>{preferences.startup=!preferences.startup})
   bind(Array.from(list.querySelectorAll('button'),b=>[b]),start??0)
   return
  }
@@ -505,6 +524,7 @@ function showSettings(start){
   preference('finish','Color',()=>shell.name,delta=>{shell.cycle(delta);theme()})
  }
  row('finish','Customize',()=>change('custom'))
+ if(shell)row('finish','Showroom',()=>shell.openShowroom())
  row('award','Awards',()=>change('awards'))
  row('controls','Controls',()=>change('controls'))
  row('info','System info',()=>change('info'))
@@ -607,9 +627,31 @@ function showControls(){
  view.append(guide)
 }
 
-let page='off',index=0,rows=[],menuPos=0,project=0,lastTime=0
+let page='off',index=0,rows=[],menuPos=0,project=0
 const captions=['Browse projects','Make a loop','Original music','Device preferences','Meet Cristian','Email or résumé']
 let crossing=false,resting=false,idle,transitionID=0,oldIcon=-1
+const bgm=boardwalk(),lake=lakeside()
+function syncBoardwalk(){
+ const reset=page==='off'||page==='ready'||page==='boot'
+ const audible=preferences.bgm&&!document.hidden&&!resting
+ const playMenu=!reset&&audible&&page!=='studio'&&!activePlayer?.playing
+ const chord=lake.sync(audible&&page==='ready'?scenery():null,playMenu)
+ bgm.sync(playMenu,reset,playMenu?chord:undefined)
+}
+function trackPlayback(state,paused){
+ if(!state||state!==activePlayer||typeof paused!=='boolean')return
+ state.playing=!paused
+ syncBoardwalk()
+}
+// The direct portfolio link waits for input, even with BGM enabled.
+for(const name of ['pointerdown','keydown','click'])document.addEventListener(name,bgm.unlock,true)
+document.addEventListener('visibilitychange',syncBoardwalk)
+window.addEventListener('pagehide',()=>{lake.sync(null);bgm.sync(false)})
+window.addEventListener('pageshow',syncBoardwalk)
+window.addEventListener('message',event=>{
+ if(event.origin!=='https://open.spotify.com'||event.data?.type!=='playback_update'||!activePlayer)return
+ if(event.source===$('.spotifyFrame iframe')?.contentWindow)trackPlayback(activePlayer,event.data.payload?.isPaused)
+})
 let cursorSlide
 function addCursor(grid){
  const c=document.createElement('div')
@@ -667,6 +709,7 @@ function resetIdle(){
  if(page==='home'&&preferences.idle&&!resting&&!document.hidden)idle=setTimeout(()=>{
   if(page!=='home'||crossing||document.hidden)return
   resting=true
+  syncBoardwalk()
   app.inert=true
   sky.hidden=false
   resumePrompt.hidden=false
@@ -680,6 +723,7 @@ function finishWake(){
  if(!resting)return
  cancelIdleFades()
  resting=false
+ syncBoardwalk()
  waking=false
  resumePrompt.hidden=true
  sky.hidden=true
@@ -740,7 +784,7 @@ function dissolve(){
 function titleScreen(){
  clearScene()
  finishIntro();clearTimeout(idle);quickOrigin=null;menuPos=0;fromDetail=false;aboutLink=false
- page='ready';rows=[];app.hidden=true;view.replaceChildren();sky.hidden=false;$('#launch').hidden=false;startSunset()
+ page='ready';syncBoardwalk();rows=[];app.hidden=true;view.replaceChildren();sky.hidden=false;$('#launch').hidden=false;startSunset()
 }
 let stopReturn
 // Keep the original artwork above the scrolling rack until it reaches its slot.
@@ -917,20 +961,22 @@ function titleCaption(selector,advance){
  letters(ctx,text,0,0,1,advance)
 }
 titleCaption('#prompt',7)
-let flowerStart=Infinity,nextFlower=Infinity
+let breezeAt=Infinity,flowerStart=Infinity,nextFlower=Infinity
 function startSunset(){
- flowerStart=Infinity
+ flowerStart=breezeAt=Infinity
  nextFlower=performance.now()/1000+3
  draw()
 }
 function draw(t=performance.now()/1000){
  if(page==='off')return
- if(resting||page==='boot'||page==='ready'){
+ if(resting||page==='ready'){
   if(t>=nextFlower){
    flowerStart=t
+   breezeAt=t+5.35
    nextFlower=t+15+Math.random()*15
   }
-  paint(sky,'hero',still.matches?0:t,still.matches||page==='boot'?-1:t-flowerStart,scenery())
+  if(!still.matches&&t>=breezeAt){breezeAt=Infinity;lake.puff()}
+  paint(sky,'hero',still.matches?0:t,still.matches?-1:t-flowerStart,scenery())
  }else if(page==='home')animateIcon(t)
 
  else if(page==='about'&&$('.identity canvas')){
@@ -940,17 +986,26 @@ function draw(t=performance.now()/1000){
    const g=c.getContext('2d')
    g.fillStyle='#171329';g.fillRect(9,12,14,3)
   }
+ }else if(page==='work'||page==='detail'){
+  const pic=view.querySelector(page==='work'?'.entry.on canvas':'canvas[data-art]')
+  if(pic)paint(pic,pic.dataset.art,t)
  }
- const pic=view.querySelector(page==='work'?'.entry.on canvas':'canvas[data-art]')
- if(pic)paint(pic,pic.dataset.art,t)
 }
 let motionFrame
-function frame(t){if(!document.hidden&&t-lastTime>90){draw(t/1000);lastTime=t}if(!still.matches)motionFrame=requestAnimationFrame(frame)}
+// Use the browser's presentation clock. Pixel motion is measured in seconds, not frames.
+function frame(now){
+ if(still.matches)return
+ if(!document.hidden&&!cartridge&&(resting||page==='ready'||page==='home'||page==='work'||page==='detail'||page==='about')){
+  draw(now/1000)
+ }
+ motionFrame=requestAnimationFrame(frame)
+}
 systemMotion.onchange=motionChanged
 // Refresh the clock even when reduced motion has stopped the animation loop.
 setInterval(()=>{
  if(document.hidden||preferences.scenery!=='Auto')return
  if(page==='custom')landscapePreview()
+ if(page==='ready')syncBoardwalk()
  if(still.matches&&(resting||page==='ready'))draw()
 },60000)
 function motionChanged(){
@@ -962,7 +1017,7 @@ function motionChanged(){
  finishIntro();finishWake();resetIdle()
  if(still.matches)draw();else motionFrame=requestAnimationFrame(frame)
 }
-frame(0);draw()
+if(!still.matches)motionFrame=requestAnimationFrame(frame)
 // Contact time, travel time, starting offsets and spin for each letter.
 // Center first, then interleave side strikes with the heavier initials.
 const studioSprites=new Map()
@@ -1145,8 +1200,10 @@ function drawStudioStar(ctx,flight){
 
 function ready(){
  if(page!=='boot')return
+ effects.stop()
  clearTimeout(bootTimer)
  page='ready'
+ syncBoardwalk()
  $('#launch').classList.remove('starting','warming')
  $('#boot').hidden=true
  const logo=$('#studioLogo')
@@ -1161,9 +1218,10 @@ function studioIntro(drawLoader){
  const logo=$('#studioLogo'),ctx=logo?.getContext('2d'),loader=$('#boot')
  if(!ctx)return ready()
  const fadeOut=still.matches?0:220,blackHold=250
- let start=performance.now()
+ let start=performance.now(),part=''
  function frame(now){
   if(page!=='boot')return
+  const skipping=requestStar
   if(requestStar){
    // Advance only. More presses cannot restart the star or skip its fade.
    start=Math.min(start,now-fadeOut-blackHold-starStart)
@@ -1182,6 +1240,10 @@ function studioIntro(drawLoader){
   }
   loader.hidden=true
   logo.hidden=false
+  if(!still.matches){
+   const next=t>=starStart?'star':'letters'
+   if(next!==part){part=next;effects.stage(part,0,skipping)}
+  }
   if(t>=fadeStart+(still.matches?0:350))return ready()
   try{
    drawStudioLogo(ctx,still.matches?studioSettled:t)
@@ -1350,6 +1412,8 @@ function floatLogo(ctx,face,{time,rays,w,h}){
 }
 // A single pixel layer runs from the first LCD pulse through the PW fade.
 function lightScreen(){
+ const duration=2200+Math.floor(Math.random()*501)
+ effects.stage('ocean',1+duration/1000)
  const ocean=$('#ocean'),ctx=ocean.getContext('2d'),start=performance.now()
  const bubbles=Array.from({length:52},(_,i)=>({
   x:Math.random(),y:Math.random(),speed:9+Math.random()*17,r:i%9===0?3:i%4===0?2:1
@@ -1406,11 +1470,10 @@ function lightScreen(){
  warm(start)
  bootTimer=setTimeout(()=>{
   cancelAnimationFrame(introFrame)
-  startLoader(drawOcean)
+  startLoader(drawOcean,duration)
  },1000)
 }
-function startLoader(drawOcean){
- const duration=2200+Math.floor(Math.random()*501)
+function startLoader(drawOcean,duration){
  const fadeAt=duration+(still.matches?400:650)
  const waterPlan={phase:Math.random()*Math.PI*2}
  const face=document.createElement('canvas')
@@ -1441,7 +1504,7 @@ function startLoader(drawOcean){
  },fadeAt)
 }
 function setPower(on,direct=false){
- if(!on){if(page!=='off')cue('off');cartridge?.exit()}
+ if(!on){effects.stop();cartridge?.exit()}
  if(on&&window.pocketwaveShell?.align(()=>setPower(true)))return
  const fade=!on&&page!=='off'&&!still.matches
  clearTimeout(bootTimer)
@@ -1456,6 +1519,7 @@ function setPower(on,direct=false){
   categoryPositions=initialPositions()
  }
  page=on?'boot':'off'
+ syncBoardwalk()
  quickOrigin=null;fromDetail=false;aboutLink=false;menuPos=project=index=0;rows=[]
  // Keep the last picture until the LCD fades, but stop playback and input now.
  if(fade){
@@ -1475,7 +1539,7 @@ function setPower(on,direct=false){
  controls.forEach(b=>{
   clearTimeout(b.delay);clearInterval(b.loop);clearTimeout(b.timer)
   b.classList.remove('hit')
-  b.disabled=!on
+  b.tabIndex=on?0:-1
  })
  $('.shoulder.l').setAttribute('aria-label','Previous section')
  $('.shoulder.r').setAttribute('aria-label','Next section')
@@ -1483,7 +1547,7 @@ function setPower(on,direct=false){
  lcd.inert=!on
  $('.device').classList.toggle('off',!on)
  if(on){
-  if(!direct){earn('boot');cue('on')}
+  if(!direct)earn('boot')
   power.blur()
   if(direct){
    page='home'
@@ -1507,7 +1571,7 @@ function haptic(key,device){
   }else navigator.vibrate?.(powerPress?24:confirm?14:8)
  }catch{} // Vibration can be blocked by browser or device settings.
 }
-power.onclick=()=>{setPower(page==='off');haptic('power')}
+power.onclick=()=>{effects.hardware(page==='off'?'on':'off');setPower(page==='off');haptic('power')}
 app.addEventListener('click',event=>{
  // Controller activation calls click() too. Only direct taps need a pulse here.
  if(event.isTrusted&&event.target.closest('button,a')){
@@ -1670,7 +1734,7 @@ function playSpaceDorito(url){
   if(immediate||failed||still.matches||!window.pocketwaveShell?.animateCard){restore();return}
   stage.inert=true
   cartridge.press=()=>{}
-  const finish=window.pocketwaveShell.animateCard('eject',$('.projectIntro .cartridge img'),()=>cue('eject'),restore)
+  const finish=window.pocketwaveShell.animateCard('eject',$('.projectIntro .cartridge img'),()=>effects.hardware('eject'),restore)
   // Power-off can interrupt the camera move without navigating to Home.
   cartridge.exit=()=>{after=null;finish()}
  }
@@ -1749,7 +1813,7 @@ function playSpaceDorito(url){
   const sleeve=$('.projectIntro .cartridge')?.cloneNode(true)
   if(!inserted&&window.pocketwaveShell?.animateCard){
    status.textContent=''
-   cancelInsertion=window.pocketwaveShell.animateCard('insert',$('.projectIntro .cartridge img'),()=>cue('insert'),()=>{
+   cancelInsertion=window.pocketwaveShell.animateCard('insert',$('.projectIntro .cartridge img'),()=>effects.hardware('insert'),()=>{
     inserted=true
     if(cart.pico8_state.frame_number===undefined)status.textContent='Loading SpaceDorito…'
     cancelInsertion=null
@@ -1769,7 +1833,7 @@ function playSpaceDorito(url){
    ],{duration:850,easing:'cubic-bezier(.32,.05,.64,1)',fill:'both'})
    insertion.onfinish=()=>{
     if(!current.isConnected)return
-    if(menu.hidden)cue('insert')
+    if(menu.hidden)effects.hardware('insert')
     inserted=true
     status.textContent='Loading SpaceDorito…'
    }
@@ -1851,6 +1915,7 @@ function change(next,start=null,projectDirection=1,restore={}){
  sky.hidden=true
  if(page==='studio'&&next!=='studio'){stopBeat();hideMixer()}
  page=next;rows=[];index=0
+ syncBoardwalk()
  if(apps.some(([,key])=>key===next))earn('app-'+next)
  if(next==='detail')earn('project')
  if(next==='record')earn('record')
@@ -2182,7 +2247,8 @@ function back(){
  if(page==='record')change('music')
  else if(page==='detail')change('work')
  else if(['custom','awards','controls','info'].includes(page)){
-  change('settings',(window.pocketwaveShell?5:4)+['custom','awards','controls','info'].indexOf(page))
+  const sections=window.pocketwaveShell?['custom','showroom','awards','controls','info']:['custom','awards','controls','info']
+  change('settings',(window.pocketwaveShell?5:4)+sections.indexOf(page))
  }
  else if(page==='notes')change('info')
  else if(page==='studio'&&!mixer.hidden)showEditor($('#mix'))
@@ -2302,7 +2368,7 @@ function control(k,device){
  const feedback=page!=='boot'||(!still.matches&&!$('#studioLogo').hidden&&(k==='a'||k==='b'))
  const before=page
  handleControl(k)
- if(feedback&&!['ready','studio','record'].includes(before)&&!cartridge)cue(k==='b'?'back':['a','start'].includes(k)?'ok':'move')
+ if(feedback&&!['boot','ready','studio','record'].includes(before)&&!cartridge)cue(k==='b'?'back':['a','start'].includes(k)?'ok':'move')
  if(feedback)haptic(k,device)
 }
 function handleControl(k){
@@ -2374,9 +2440,26 @@ function handleControl(k){
  }
  move(k)
 }
+// Track physical edges separately from navigation repeats and synthetic clicks.
+const pressedKeys=new Map()
+const controlsByKey=Object.fromEntries(Array.from(controls,b=>[b.dataset.key,b]))
+function depress(id,key){
+ if(!key||key==='home'||pressedKeys.has(id))return
+ pressedKeys.set(id,key)
+ effects.hardware(key)
+}
+function lift(id){
+ const key=pressedKeys.get(id)
+ if(!key)return
+ pressedKeys.delete(id)
+ effects.hardware(key,true)
+}
+window.addEventListener('blur',()=>pressedKeys.clear())
+document.addEventListener('keyup',e=>lift(e.code))
 function glow(b){clearTimeout(b.timer);b.classList.add('hit');b.timer=setTimeout(()=>b.classList.remove('hit'),165)}
 for(const b of document.querySelectorAll('[data-key]')){
- b.onpointerdown=ev=>{clearTimeout(b.timer);b.classList.add('hit');b.setPointerCapture?.(ev.pointerId)
+ b.onpointerdown=ev=>{depress(ev.pointerId,b.dataset.key);clearTimeout(b.timer);b.classList.add('hit');b.setPointerCapture?.(ev.pointerId)
+ if(page==='off'){b.skipClick=true;return}
  if(cartridge){
   b.skipClick=true
   b.repeat=false
@@ -2386,7 +2469,7 @@ for(const b of document.querySelectorAll('[data-key]')){
  b.skipClick=page==='boot'||!!stopPull
  if(b.skipClick){control(b.dataset.key);return}
  if(['left','right','up','down'].includes(b.dataset.key)){b.repeat=false;b.delay=setTimeout(()=>{b.repeat=true;control(b.dataset.key);b.loop=setInterval(()=>control(b.dataset.key),125)},350)}}
- b.onlostpointercapture=b.onpointerup=ev=>{cartridge?.release(ev.pointerId);clearTimeout(b.delay);clearInterval(b.loop);b.classList.remove('hit')}
+ b.onlostpointercapture=b.onpointerup=ev=>{lift(ev.pointerId);cartridge?.release(ev.pointerId);clearTimeout(b.delay);clearInterval(b.loop);b.classList.remove('hit')}
  b.onpointercancel=b.onpointerup;b.onpointerleave=()=>b.classList.remove('hit')
  b.onclick=ev=>{if(b.skipClick&&ev.detail)return;if(cartridge){
   cartridge.press(b.dataset.key,'click');cartridge?.release('click');return
@@ -2400,7 +2483,13 @@ document.addEventListener('keydown',e=>{
   if(!e.repeat)power.click()
   return
  }
- if(page==='off'||(e.target===power&&['Enter',' '].includes(e.key)))return
+ if(e.target===power&&['Enter',' '].includes(e.key))return
+ const physical=cartridge?cartKeys[e.code]:({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'a',Space:'a',KeyA:'a',KeyB:'b',Escape:'b',Backspace:'b',KeyS:'start',KeyQ:'l',KeyE:'r',KeyV:'select'})[e.code]
+ if(!e.repeat)depress(e.code,physical)
+ if(page==='off'){
+  if(physical&&controlsByKey[physical]){e.preventDefault();glow(controlsByKey[physical])}
+  return
+ }
  if(cartridge){
   if(cartridge.menu.contains(e.target)&&['Enter',' '].includes(e.key))return
   if(e.target.matches('button:focus-visible')&&e.key==='Enter'&&!e.repeat)return
@@ -2424,9 +2513,10 @@ document.addEventListener('keydown',e=>{
 // Standard controller layout. Read edges so holding a button never opens multiple screens.
 let held=new Set()
 function controller(){
+ if(window.frameElement?.inert){held.clear();requestAnimationFrame(controller);return}
  const device=Array.from(navigator.getGamepads?.()||[]).find(g=>g?.mapping==='standard')
  if(!device){
-  for(const key of held)cartridge?.release('pad-'+key)
+  for(const key of held){lift('pad-'+key);cartridge?.release('pad-'+key)}
   held.clear();return
  }
  let current=new Set()
@@ -2435,6 +2525,12 @@ function controller(){
  }
  if(Math.abs(device.axes[0])>.6)current.add(device.axes[0]>0?'right':'left')
  if(Math.abs(device.axes[1])>.6)current.add(device.axes[1]>0?'down':'up')
+ for(const key of held)if(!current.has(key))lift('pad-'+key)
+ if(!document.hidden)for(const key of current)if(!held.has(key)){
+  bgm.unlock()
+  if(page==='off'&&key==='start')effects.hardware('on')
+  else depress('pad-'+key,key)
+ }
  if(cartridge){
   for(const key of held)if(!current.has(key))cartridge.release('pad-'+key)
   if(!document.hidden)for(const key of current)if(!held.has(key))cartridge?.press(key,'pad-'+key,device)
