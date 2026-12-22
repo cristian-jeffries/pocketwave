@@ -163,7 +163,7 @@ style.textContent=`
  .device.off{cursor:grab;touch-action:none;user-select:none}
  .device.off.dragging{cursor:grabbing}
  .device.off.inspecting #lcd{visibility:hidden}
- .device.off [data-key]:disabled{pointer-events:none!important}
+ .device.off.inspecting [data-key]{pointer-events:none!important}
  .device #lcd{visibility:visible;box-shadow:none;inset:auto}
  .device :is(#power,[data-key]){
   all:unset!important;position:absolute!important;visibility:visible!important;
@@ -287,7 +287,7 @@ function animateCard(action,image,click,done){
 }
 frame.contentWindow.pocketwaveShell={
  animateCard,
- set reduced(value){savedMotion=value},
+ set reduced(value){savedMotion=value;invalidate()},
  get name(){return finishes[color][0]},
  cycle(delta){
   color=(color+delta+finishes.length)%finishes.length
@@ -299,7 +299,7 @@ frame.contentWindow.pocketwaveShell={
  align
 }
 shell.addEventListener('pointerdown',e=>{
- if(!off()||aligning||drag||!e.isPrimary||e.button!==0||power.contains(e.target)||lcd.classList.contains('powerDown'))return
+ if(!off()||aligning||drag||!e.isPrimary||e.button!==0||power.contains(e.target)||e.target.closest('[data-key]')||lcd.classList.contains('powerDown'))return
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,tilt}
  shell.setPointerCapture(e.pointerId)
  shell.classList.add('dragging')
@@ -321,13 +321,15 @@ shell.addEventListener('lostpointercapture',e=>{
  drag=null
  shell.classList.remove('dragging')
 })
-function draw(){
+function draw(now=performance.now()){
  raf=0
  const held=new Set(Object.keys(controls).filter(k=>controls[k].classList.contains('hit')))
  const on=power.getAttribute('aria-checked')==='true'
  model.actuate(held,on)
- model.pulse(on||reduced.matches?1:.5+.5*Math.sin(performance.now()*.0024))
+ const pulse=!on&&!reduced.matches
+ model.pulse(pulse ? .5+.5*Math.sin(now*.0024) : 1)
  renderer.render(scene,camera)
+ if(pulse&&!document.hidden)invalidate()
 }
 function invalidate(){
  if(!raf)raf=requestAnimationFrame(draw)
@@ -376,9 +378,7 @@ doc.addEventListener('pointermove',event=>{
  bounce.position.set(-4.8+2*(event.clientX/innerWidth-.5),3.5-2*(event.clientY/innerHeight-.5),2.8)
  invalidate()
 })
-setInterval(()=>{
- if(!document.hidden&&!reduced.matches&&power.getAttribute('aria-checked')==='false')invalidate()
-},100)
+document.addEventListener('visibilitychange',invalidate)
 frame.contentWindow.theme()
 mounted=true
 resize()

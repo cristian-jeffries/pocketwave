@@ -8,9 +8,32 @@ const landscapes={
  Sunset:{sky:['#191841','#59448e','#d57296','#ffa16e','#ffe595','#bd7192','#473076'],ridge:['#ad597e','#66457c','#392f62'],lake:['#eb8998','#845caa','#283266'],light:'#fff3b2',glint:'#ffda92ae',cloud:'#ffb1b431',stars:1,y:106},
  Night:{sky:['#070c26','#121d47','#253468','#493e81','#695697','#334278','#171637'],ridge:['#3e3b70','#2a2b55','#1e2045'],lake:['#575897','#2a3973','#141833'],light:'#d5efff',glint:'#a3daf9a0',cloud:'#a4bcff18',stars:1,y:74}
 }
+const sceneryLayers=new WeakMap()
 function paint(c,kind,t=0,flowerTime=-1,period='Sunset'){
-const hero=kind==='hero',W=c.width=hero?540:192,H=c.height=hero?232:108,g=c.getContext('2d')
+const hero=kind==='hero',W=hero?540:192,H=hero?232:108
+if(c.width!==W)c.width=W
+if(c.height!==H)c.height=H
+let g=c.getContext('2d')
 let seed=45,R=()=> (seed=seed*16807%2147483647)/2147483647
+// Replay stationary layers in paint order, including the random sequence
+// position used by the next moving layer. Drop the cache with its canvas.
+function layer(name,render){
+ let cache=sceneryLayers.get(c)
+ if(!cache||cache.kind!==kind||cache.period!==period){
+  cache={kind,period}
+  sceneryLayers.set(c,cache)
+ }
+ if(!cache[name]){
+  const canvas=document.createElement('canvas'),target=g
+  canvas.width=W;canvas.height=H
+  g=canvas.getContext('2d')
+  render()
+  g=target
+  cache[name]={canvas,seed}
+ }
+ g.drawImage(cache[name].canvas,0,0)
+ seed=cache[name].seed
+}
 function box(x,y,w,h,a){g.fillStyle=a;g.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
 function dot(x,y,r,a){for(let i=-r;i<=r;i++){let m=Math.round(Math.sqrt(r*r-i*i));box(x-m,y+i,m*2+1,1,a)}}
 function grad(...colors){let f=g.createLinearGradient(0,0,0,H);colors.forEach((a,i)=>f.addColorStop(i/(colors.length-1),a));box(0,0,W,H,f)}
@@ -20,13 +43,15 @@ function spark(x,y,a){box(x-1,y,3,1,a);box(x,y-1,1,3,a)}
 const ink='#10132d',mint='#69ffce',cream='#fff3c7'
 if(hero||kind==='rpg'||kind==='fish'){
 const scene=landscapes[hero?period:'Sunset']
+const sun=hero?388:110,level=hero?148:68
+layer('sky',()=>{
 grad(...scene.sky)
 g.globalAlpha=scene.stars
-let sun=hero?388:110,level=hero?148:68
 for(let i=0;i<W*.42;i++){let x=R()*W,y=R()*H*.4;if(R()<.1)spark(x,y,cream);else box(x,y,1,1,'#ffdfe5aa')}
-g.globalAlpha=1
+})
 for(let i=0;i<42;i++){let x=R()*W,y=(.18+R()*.39)*H;for(let j=0;j<6;j++)box((x+R()*32+t*.85+W*2)% (W+60)-60,y+R()*4,R()*33+2,1+R()*1.3,scene.cloud)}
 let rad=hero?(period==='Night'?19:30):15
+layer('terrain',()=>{
 dot(sun,hero?scene.y:level-rad-12,rad,scene.light)
 if(hero&&period==='Night'){
  for(const [x,y,r] of [[-8,5,4],[4,-9,3],[8,6,2],[-6,-4,2]])dot(sun+x,scene.y+y,r,'#b9d4f4')
@@ -40,25 +65,34 @@ box(x,level-h,1,h+1,a);if(i==2&&R()<.5)pine(x,level-h+2,2+R()*6,a)
 }}
 let water=g.createLinearGradient(0,level,0,H);scene.lake.forEach((color,i)=>water.addColorStop([0,.35,1][i],color));box(0,level,W,H-level,water)
 for(let i=0;i<W*2;i++)box(R()*W,level+R()*(H-level),R()*11+1,1,R()<.5?'#ffcec344':'#33276244')
+})
 for(let i=0;i<135;i++){let y=R()*(H-level);box(2*Math.sin(t*2+y)+sun+(R()-.5)*(rad+y*.7)-5,level+y,2+R()*11,1,scene.glint)}
+layer('trees',()=>{
 for(let x=0;x<W;x++){let side=Math.max(0,Math.abs(x-sun)-(hero?66:34));let h=Math.min(100,side*.42)*(.6+.24*Math.sin(x*.05));if(side){box(x,level-h,1,h+side*.19+1,'#222041');if(R()<.41)pine(x,level-h+1,4+R()*Math.min(side*.6,42),'#222041')}}
+})
 for(let i=0;i<6;i++){let x=sun-55+R()*37+Math.sin(t*.19)*19,y=level*.45+R()*23+Math.cos(t*.5+i)*3;box(x,y,2,1,ink);box(x+2,y+1,1,1,ink);box(x+3,y,2,1,ink)}
 if(hero){
+layer('shore',()=>{
 for(let x=0;x<W;x++){let y=Math.min(236,201+(432-x)*.61,195+4*Math.sin(x*.055)+Math.max(0,411-x)*.75);if(x<330)y=149+(x-210)*.68+6*Math.sin(x*.09);box(x,y,1,240,ink);box(x,y-R()*3,1,4,'#302044');if(x>407&&R()<.4)box(x,y-R()*4,1,2,'#97507b')}
 for(let [x,y,h] of [[525,202,151],[497,200,102],[481,200,64],[274,208,55],[293,214,34],[249,190,110]])pine(x,y,h,ink)
 for(let i=0;i<55;i++){let x=453+R()*87,y=188+R()*32;box(x,y,1,6,'#372859');if(R()<.6)box(x,y,2,2,R()<.4?'#ffc178':'#ed769f')}
+})
 for(let i=0;i<18;i++){let a=i*42.1;spark(388+Math.sin(a)*31+Math.sin(t*.44+i)*5,162+18*Math.cos(a+t*.27), 'rgba(255,239,145,'+(.35+.35*Math.sin(t*1.4+i))+')')}
 drawRobot(t,flowerTime,{box,dot,sprite,mint})
 }else if(kind==='rpg'){for(let j=0;j<5;j++){let x=60+j*9,y=[39,47,27,42,36][j];box(x,y,8,67-y,ink);for(let a=0;a<10;a++)box(x+a*.44,y-10+a,a*.85,1,ink);box(x+4,y+4,1,3,Math.sin(t*2+j)>0?cream:"#ff995c");box(x+4,y+10,1,3,cream)}for(let x=0;x<192;x++)box(x,65+Math.abs(x-82)*.35+R()*3,1,65,ink)}
 else{box(70,80,42,4,ink);box(74,84,33,3,ink);dot(88,68,4,ink);box(85,72,7,9,ink);for(let j=0;j<36;j++)box(89+j,76-j*.7,2,1,ink);box(125,51,1,38,cream);for(let k=0;k<3;k++){let w=(t*5+k*5)%15;box(125-w,88+w*.38,w*2,1,"#ffdca89a")}}
 }else if(kind==='pool'){
+layer('pool',()=>{
 grad('#086392','#0edccf','#67eddb')
 for(let x=0;x<W;x++)for(let y=0;y<H;y++){let t=Math.sin(x*.23+y*.1)+Math.cos(y*.48+Math.sin(x*.2))+Math.sin(x*.1-y*.26);if(t>1.68)box(x,y,1,1,'#c8fff877');if((x+Math.floor(y*.6))%28==0||y%17==0)box(x,y,1,1,'#08398024')}
 for(let i=0;i<12;i++){let x=R()*W,y=R()*H;if(Math.abs(x-95)>33)sprite(x,y,'...a/..aa/.aab/abb./b...',{a:'#ffdb53',b:'#b75b31'},2)}
+})
 g.save?.();g.translate?.(Math.round(15*Math.sin(t)),Math.round(4*Math.sin(t*2)));dot(97,62,25,'#00659288');dot(95,54,24,ink);dot(95,53,22,'#789cc0');dot(95,49,20,'#ffffe7');dot(95,49,14,'#eb7160');box(82,44,26,12,ink);box(87,47,4,6,mint);box(99,47,4,6,mint);for(let j=0;j<14;j++){let x=65+R()*60,y=76+R()*28;dot(x,y,2,'#edffff');dot(x,y,1,'#23cfd5')}g.restore?.()
 }else if(kind==='synth'){
+layer('instrument',()=>{
 grad('#281648','#954677','#502373');for(let i=0;i<14;i++){let a=i/2.23;for(let j=0;j<62;j++)box(96+Math.cos(a)*j*2,54+Math.sin(a)*j,2,2,'#ff9dad')}
 dot(96,54,43,ink);dot(96,54,40,'#9d81c4');dot(96,54,39,'#302454')
+})
 for(let i=0;i<16;i++){let a=i*Math.PI/8,x=96+Math.cos(a)*33,y=54+Math.sin(a)*33;dot(x,y,4,'#100e2a');dot(x,y,3,'hsl('+i*23+Math.floor(t*75)+' 100% 71%)');box(x-1,y-1,2,2,'white')}
 box(85,43,22,22,ink);for(let x=0;x<W;x++)box(x,54+Math.sin(x*.36-t*6)*Math.sin(x*.066+t*2)*14,1,3,mint)
 }else if(kind==='space'){

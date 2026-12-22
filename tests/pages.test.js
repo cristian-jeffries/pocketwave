@@ -39,6 +39,7 @@ test('Pages ships the patch archive and both versioned game thumbnails',t=>{
       assert.ok(read('device/'+file).length)
     }
   }
+  assert.deepEqual(fs.readFileSync(path.join(output,'hardware.wav')),fs.readFileSync('hardware.wav'))
   assert.deepEqual(fs.readFileSync(path.join(output,'CHANGELOG.md')),fs.readFileSync('CHANGELOG.md'))
   for(const file of ['spacedorito.png','chill-fishing.png']){
     assert.ok(page.includes('src="'+file+'?v=1.2.3"'))

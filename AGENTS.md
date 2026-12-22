@@ -61,7 +61,7 @@ Pocketwave is Cristian Jeffries’ interactive portfolio. Preserve the feeling o
 
 ## Personalization
 
-- Keep Customize and Awards inside Settings. Apply the visitor’s local clock only to the title and idle landscape, with manual presets including the original Sunset. Preserve the approved robot sprite. Keep system cues independently switchable and out of Sound Lab and music playback. Keep achievements local and quiet. Keep the 3D card reader between the shoulders. Skip insertion and ejection with reduced motion.
+- Keep Customize and Awards inside Settings. Apply the visitor’s local clock only to the title and idle landscape, with manual presets including the original Sunset. Preserve the approved robot sprite. Keep system cues independently switchable and out of Sound Lab and music playback. Keep Hardware, Interface, Menu music and Startup independently switchable in Customize. Under Menu music, play Lakeside on the robot title with time-of-day variations and a breeze timed to the dandelion. Match its chord when transitioning into Boardwalk. Play Boardwalk after the title screen across all apps, including Music browsing and games. Pause in Sound Lab, during Spotify playback, in idle mode and when hidden. Resume in place and reset on power-off or return to title. Physical controls click even while off. Power uses a mechanical switch sound. Match startup audio to PW, CJ Studios and the comet. Keep achievements local and quiet. Keep the 3D card reader between the shoulders. Skip insertion and ejection with reduced motion.
 
 ## Checks before shipping
 

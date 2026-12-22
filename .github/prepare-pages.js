@@ -17,7 +17,7 @@ if (require.main === module) {
   const [tag, output, three] = process.argv.slice(2)
   const write = (file, data) => fs.writeFileSync(path.join(output,file),data)
   fs.mkdirSync(path.join(output,'device'),{recursive:true})
-  for (const file of ['CHANGELOG.md','console.css','art.js','main.js','synth.js','game.js','favicon.svg','spacedorito.png','chill-fishing.png','Cristian_Jeffries_Resume.pdf','device/device.css']) {
+  for (const file of ['CHANGELOG.md','hardware.wav','console.css','art.js','main.js','synth.js','game.js','favicon.svg','spacedorito.png','chill-fishing.png','Cristian_Jeffries_Resume.pdf','device/device.css']) {
     fs.copyFileSync(file, path.join(output, file))
   }
   let html = fs.readFileSync('index.html','utf8')

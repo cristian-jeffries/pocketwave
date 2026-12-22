@@ -234,7 +234,10 @@ export function build(portrait=false){
  pad.position.set(portrait?-1.57:-4.30,portrait?-3.25:0,.391)
  pad.scale.set(padSize,padSize,1)
  mold(pad,cross(1.16),.045,.018,seam,0,0,0)
- mold(pad,cross(1.035),.122,.032,controls,0,0,.074)
+ // Extend the rocker below the fixed seat, including at full diagonal tilt.
+ // Keep the top at .135 so the arrows, thumb well and pivot stay aligned.
+ const face=.135,depth=.21
+ mold(pad,cross(1.035),depth,.032,controls,0,0,face-depth/2)
  // A shallow thumb well with a shaded rim.
  const dip=texture(128,128,g=>{
   const grad=g.createRadialGradient(64,94,8,64,64,63)

@@ -696,7 +696,7 @@ main{z-index:1}
 #app .setting.on{background:linear-gradient(90deg,color-mix(in srgb,var(--mint) 14%,transparent),transparent)!important}
 #app .settingsList:not(.customList) .setting{gap:.55em}
 #app .settingsList:not(.customList) .setting:not(:has(span)){padding-inline:.67em}
-.settingsList.customList{grid-template-rows:40% repeat(3,1fr)}
+.settingsList.customList{grid-template-rows:25% repeat(6,1fr)}
 .landscapePreview{grid-column:1/-1;position:relative;overflow:hidden;border-radius:2cqh;border:1px solid #ffffff36}
 .landscapePreview canvas{object-fit:cover;object-position:70% 51%}
 .landscapePreview small{position:absolute;bottom:1.8cqh;left:1.8cqh;color:white;background:#13132bab;padding:.35em .7em;border-radius:.4em}

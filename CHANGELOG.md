@@ -1,5 +1,24 @@
 # Pocketwave CJ-01
 
+## Patch 1.8.0 — Title and menu music — December 22, 2026
+
+Lakeside changes with the light on the title screen. Enter the menu and Boardwalk picks up on the same chord.
+
+### Design
+
+- Fixed a gap under the D-pad when viewed from the side.
+
+### Audio
+
+- Added background music that pauses in Sound Lab, during Spotify playback and when the handheld goes idle.
+- Added underwater sounds to the PW intro and timed impacts and a comet swoosh to CJ Studios.
+- Updated the buttons, power switch and game card with soft mechanical sounds.
+- Added separate controls for music, hardware, startup and interface sounds in Settings → Customize.
+
+### Performance
+
+- Improved animation smoothness by matching the display’s refresh rate.
+
 ## Patch 1.7.0 — Handheld themes and 3D game cards — December 19, 2026
 
 Make Pocketwave your own with new scenery, screen colors and sounds. Watch the handheld tilt as the SpaceDorito card clicks into place and pops out when you exit.
