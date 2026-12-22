@@ -29,6 +29,10 @@ let backdrop
 function stage(name){
  if(document.body.dataset.stage===name)return
  document.body.dataset.stage=name
+ // Match the upper edge of the backdrop after each view's power dimming.
+ const powered=showroom?'#484950':'#444445'
+ const darkRoom=showroom&&['opening','pick','seal','return'].includes(name)
+ window.setPageColor(name==='play'?powered:darkRoom?'#101013':'#fcfcff')
  hint.textContent=''
  document.body.classList.toggle('still',reduced.matches)
 }

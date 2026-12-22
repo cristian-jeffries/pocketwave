@@ -1,5 +1,17 @@
 # Pocketwave CJ-01
 
+## Patch 1.8.1 — Browser colors and showroom lighting — December 22, 2026
+
+The browser can now follow Pocketwave’s light and dark backgrounds. Your chosen finish also colors more of the showroom.
+
+### Interface
+
+- Updated the browser theme color to match the backdrop as you switch the handheld on and off.
+
+### Design
+
+- Updated the showroom floor and ceiling to use the same tint as the walls.
+
 ## Patch 1.8.0 — A new showroom and soundtrack — December 22, 2026
 
 Pick a finish in Simple view or watch the showroom light up in your colors. Pocketwave also has a new soundtrack, from the lake at startup to the menu and apps.
