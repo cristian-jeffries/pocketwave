@@ -83,6 +83,12 @@ export function interior(renderer,scene){
     return aperture>.009 && length(max(q,0.))<.04 && abs(point.x)<.42*aperture;
    }
  `
+ // Use the same shell color on all surfaces before applying their local lighting.
+ const finishTint=`
+  vec3 surfaceColor(float coverage){
+   return mix(vec3(.943,.966,1.),hue,.39*coverage);
+  }
+ `
  const plaster=new T.ShaderMaterial({
   side:T.DoubleSide,uniforms:{front,hue,shade,led,aperture,wake:wakeLevel},
   vertexShader:'varying vec3 p,n;void main(){p=(modelMatrix*vec4(position,1.)).xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
@@ -93,6 +99,7 @@ export function interior(renderer,scene){
   varying vec3 p,n;
   uniform float front,shade;
   uniform vec3 hue;
+  ${finishTint}
   void main(){
    if(n.y<-.5)discard;
    float y=max(0.,p.y);
@@ -124,10 +131,7 @@ export function interior(renderer,scene){
    float lip=1.-smoothstep(.028,.068,dist);
    float halo=exp(-dist*5.);
    vec3 lamp=mix(vec3(1.),led,on);
-   vec3 c=vec3(.943,.966,1.)*a*(1.-.83*shade);
-   // Soft shell pigment on the plaster, with less color on the ceiling.
-   vec3 pigment=mix(vec3(.943,.966,1.),hue,.39);
-   c=mix(c,pigment*a*(1.-.83*shade),on*(abs(n.y)>.5?.40:1.));
+   vec3 c=surfaceColor(on)*a*(1.-.83*shade);
    c*=1.-on*.49*wash;
    c+=lamp*(wash*.51+halo*.27+.095*pulse)*(1.-shade*.24);
    c=mix(c,lamp*1.19+.034,lip);
@@ -155,6 +159,7 @@ export function interior(renderer,scene){
 
    uniform float front,shade;
    uniform vec3 hue;
+   ${finishTint}
    void main(){
     vec2 p=world.xz;
     if(inShaft(p)) discard;
@@ -165,9 +170,8 @@ export function interior(renderer,scene){
     float gap=length(max(abs(p)-vec2(.39,.33),0.));float pool=mix(exp(-gap*3.8),.66*exp(-r*r*.87),lowering);
     float on=smoothstep(-.65,.65,front-r);
     vec3 tint=mix(vec3(1.),hue*1.35+.02,on);
-    vec3 floorColor=vec3(.93,.965,1.)*(.57+.05*cos(p.x*.78)-.24*pool+grain*.068)*(1.-.81*shade);
+    vec3 floorColor=surfaceColor(on)*(.57+.05*cos(p.x*.78)-.24*pool+grain*.068)*(1.-.81*shade);
     floorColor*=1.-.43*on*(glow+pool);
-    floorColor=mix(floorColor,hue*(.67-.31*shade),.14*on);
     vec3 edgeLight=mix(vec3(1.),led,on);
     floorColor+=edgeLight*.55*glow+mix(edgeLight,tint,lowering)*.49*pool;
     floorColor+=tint*.12*exp(-pow(abs(front-r),2.));

@@ -1,3 +1,4 @@
+html{background-color:var(--page-color)}
 html.unlit{background:#080911}
 html::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1000;background:#080911;opacity:0}
 html.unlit::after{opacity:1;pointer-events:auto}

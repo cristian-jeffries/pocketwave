@@ -1,5 +1,15 @@
 ;(()=>{
  const root=document.documentElement
+ const theme=document.querySelector('meta[name="theme-color"]')
+ let pageColor=theme.content
+ function syncTheme(){
+  theme.content=root.classList.contains('unlit')?'#080911':pageColor
+  root.style.setProperty('--page-color',pageColor)
+ }
+ window.setPageColor=color=>{
+  pageColor=color
+  syncTheme()
+ }
  const quiet=()=>{
   try{if(JSON.parse(localStorage.getItem('pocketwave.preferences'))?.reduced)return true}catch{}
   return matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -13,11 +23,15 @@
   history.replaceState(null,'',location.pathname+location.search+'#enter')
   if(!quiet())root.classList.add('unlit')
  }
+ syncTheme()
  let leaving=false
  function reveal(){
   if(!root.classList.contains('unlit'))return
   root.classList.add('light-up')
-  requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('unlit')))
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   root.classList.remove('unlit')
+   syncTheme()
+  }))
  }
  window.illuminate=reveal
  window.addEventListener('pageshow',event=>{
@@ -35,6 +49,7 @@
   leaving=true
   root.classList.remove('light-up')
   root.classList.add('leaving','unlit')
+  syncTheme()
   const next=new URL(link.href)
   next.hash='lights'
   setTimeout(()=>location.assign(next),365)
