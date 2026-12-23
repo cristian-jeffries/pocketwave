@@ -1,5 +1,15 @@
 # Pocketwave CJ-01
 
+## Patch 1.9.0 — Glass Garden in the showroom — December 23, 2026
+
+Glass Garden brings soft keys and strings to the showroom. The music builds as the handheld rises and settles as it comes to rest.
+
+### Audio
+
+- Added a distinct reveal for each of the four finishes.
+- Added a descending musical cue as the handheld returns to the pedestal.
+- Updated Menu music to control the showroom soundtrack.
+
 ## Patch 1.8.1 — Browser colors and showroom lighting — December 22, 2026
 
 The browser can now follow Pocketwave’s light and dark backgrounds. Your chosen finish also colors more of the showroom.

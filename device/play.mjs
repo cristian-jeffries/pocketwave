@@ -25,9 +25,10 @@ const models=new Map()
 let model,raf,distance,mounted=false,restScale=.96
 let color=Math.max(0,preset),showcasing=true,pick=false
 let scene,camera,renderer,room,inspectionFrame,renderWalk
-let backdrop
+let backdrop,stopShowroomAudio
 function stage(name){
  if(document.body.dataset.stage===name)return
+ if(name==='play')stopShowroomAudio?.()
  document.body.dataset.stage=name
  // Match the upper edge of the backdrop after each view's power dimming.
  const powered=showroom?'#484950':'#444445'
@@ -185,6 +186,7 @@ if(!showroom){
   import('three'),import('./space.mjs'),import('./showroom-audio.mjs')
  ])
  let sound=galleryAudio()
+ stopShowroomAudio=()=>sound.stop()
  let wide=0
  const view=el('#angle')
  view.onclick=async()=>{
@@ -313,7 +315,11 @@ if(!showroom){
   }
   return new Promise(resolve=>{
    let pointer,downAt,pressFrame
+   window.addEventListener('pointerdown',sound.room,true)
+   window.addEventListener('keydown',sound.room,true)
    function clear(){
+    window.removeEventListener('pointerdown',sound.room,true)
+    window.removeEventListener('keydown',sound.room,true)
     cancelAnimationFrame(pressFrame)
     cancelAnimationFrame(pollFrame)
     pointer=undefined
@@ -418,14 +424,14 @@ if(!showroom){
   window.illuminate()
   if(!reduced.matches){
    advance.hidden=false
-   window.addEventListener('pointerdown',sound.start,{once:true})
-   window.addEventListener('keydown',sound.start,{once:true})
+   window.addEventListener('pointerdown',sound.room,{once:true})
+   window.addEventListener('keydown',sound.room,{once:true})
    await animate(3100,t=>{
     if(darkEntry)room.wake(0,.76*ease(clamp(t/.49)))
     wide=1-ease(clamp((t-.32)/.68));const p=clamp((t-.47)/.53);room.deploy(p);sound.deploy(p);renderWalk()
    })
-   window.removeEventListener('pointerdown',sound.start)
-   window.removeEventListener('keydown',sound.start)
+   window.removeEventListener('pointerdown',sound.room)
+   window.removeEventListener('keydown',sound.room)
   }
   if(skip){skip=false;sound=galleryAudio()}
   if(!direct){room.deploy(1);await select()}
@@ -471,6 +477,7 @@ if(!showroom){
   skip=false
   document.body.style.setProperty('--light',finishes[color][1])
   if(preset<0&&!direct&&!reduced.matches){
+   sound.reveal(color)
    stage('seal');advance.hidden=false;const initial=wide
    let contacted=heldDepth===1
    await animate(2400,t=>{
@@ -489,7 +496,9 @@ if(!showroom){
    await animate(6600,t=>{if(!skip)sound.rise(t);liftFrame(t)})
   }
 
-  sound.stop();skip=false;room.wake(1)
+  if(skip||direct||preset>=0||reduced.matches)sound.stop()
+  else sound.settle()
+  skip=false;room.wake(1)
   wide=0;room.wave(color,1);room.lighting(color,0,0)
   room.paint(color,'sleep');room.descend(1)
   showcasing=false
@@ -512,6 +521,7 @@ if(!showroom){
  change.onclick=async()=>{
   if(showcasing||!off()||aligning||change.disabled)return
   change.disabled=true
+  sound.stop()
   sound=galleryAudio()
   sound.start()
   frame.inert=true
@@ -528,6 +538,7 @@ if(!showroom){
   room.hall.visible=true
   direct=false;preset=-1;skip=false
   if(!reduced.matches){
+   sound.returning(color)
    await animate(4600,t=>{sound.back(t);liftFrame(1-t,true)})
   }
   model.device.visible=false
@@ -547,6 +558,7 @@ if(!showroom){
    renderWalk()
   })
   if(skip)sound=galleryAudio()
+  sound.room()
   skip=false;advance.hidden=true;advance.textContent='Skip reveal'
   room.paint(color,'idle')
   heldDepth=0
