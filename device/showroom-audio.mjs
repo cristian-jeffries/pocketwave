@@ -1,11 +1,11 @@
 export function galleryAudio(){
- let ctx,bus,air,bed,bank,finished=false
+ let ctx,bus,air,bank,finished=false
  let prefs={}
  try{prefs=JSON.parse(localStorage.getItem('pocketwave.preferences'))||{}}catch{}
  const raw=fetch('hardware.wav').then(r=>r.arrayBuffer()).catch(()=>null)
- const hardware=prefs.hardware!==false,startup=prefs.startup!==false
+ const hardware=prefs.hardware!==false,music=prefs.bgm!==false
  function start(){
-  if(finished||(!hardware&&!startup)||document.hidden||!window.AudioContext)return
+  if(finished||(!hardware&&!music)||document.hidden||!window.AudioContext)return
   try{
    if(!ctx){
     ctx=new AudioContext({latencyHint:'interactive'})
@@ -14,7 +14,7 @@ export function galleryAudio(){
     const data=air.getChannelData(0)
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
     raw.then(b=>b&&ctx.decodeAudioData(b)).then(b=>bank=b).catch(()=>{})
-    if(startup){
+    if(hardware){
      const decay=ctx.createBuffer(2,Math.floor(ctx.sampleRate*3.8),ctx.sampleRate)
      for(let c=0;c<2;c++){
       const v=decay.getChannelData(c)
@@ -22,17 +22,6 @@ export function galleryAudio(){
      }
      const space=ctx.createConvolver(),wet=ctx.createGain()
      space.buffer=decay;wet.gain.value=.29;bus.connect(space).connect(wet).connect(ctx.destination)
-     for(const f of [55,82.41,164.95]){
-      const tone=ctx.createOscillator(),volume=ctx.createGain()
-      tone.frequency.value=f;volume.gain.value=0
-      volume.gain.setTargetAtTime(.011*55/f,ctx.currentTime,.43)
-      tone.connect(volume).connect(bus);tone.start()
-     }
-     bed=ctx.createBufferSource();bed.buffer=air;bed.loop=true
-     const eq=ctx.createBiquadFilter();eq.frequency.value=430
-     const g=ctx.createGain();g.gain.setValueAtTime(0,ctx.currentTime)
-     g.gain.linearRampToValueAtTime(.019,ctx.currentTime+.45)
-     bed.connect(eq).connect(g).connect(bus);bed.start()
     }
    }
    if(ctx.state!=='running')ctx.resume().catch(()=>{})
@@ -74,11 +63,52 @@ export function galleryAudio(){
   if(!hardware)return
   click(3,.034);voice(310,155,.048,.076,.007,true)
  }
- function chime(){
-  if(!startup)return
-  for(const [freq,level,delay] of [[440,.012,0],[660,.007,.085],[880,.004,.13]]){
-   voice(freq,freq,level*.79,.74,.052,false,delay)
-  }
+ // Glass Garden is split at selection. The return begins 13 seconds later.
+ const tracks=['device/garden-original.wav','device/garden-crimson.wav','device/garden-graphite.wav','device/garden-glacier.wav']
+ let active,revision=0,tail,inRoom=false
+ function fade(){
+  if(!active)return
+  const {node,level}=active
+  level.gain.cancelScheduledValues(ctx.currentTime)
+  level.gain.setTargetAtTime(0,ctx.currentTime,.04)
+  node.stop(ctx.currentTime+.22)
+  active=null
+ }
+ async function cue(file,offset,length,loop=false){
+  if(!music||!ctx||finished)return
+  if(loop&&inRoom)return
+  inRoom=loop
+  const ticket=++revision,time=ctx.currentTime
+  fade()
+  try{
+   const response=await fetch(file)
+   if(!response.ok)return
+   const buffer=await ctx.decodeAudioData(await response.arrayBuffer())
+   if(ticket!==revision||finished)return
+   // Catch up to the animation even on an uncached connection.
+   const now=ctx.currentTime,late=loop?0:now-time
+   if(late>=length-.25)return
+   const node=ctx.createBufferSource(),level=ctx.createGain()
+   node.buffer=buffer;node.loop=loop
+   node.connect(level).connect(ctx.destination)
+   level.gain.setValueAtTime(0,now)
+   level.gain.linearRampToValueAtTime(.42,now+(loop ? .45 : .045))
+   node.start(now,offset+late)
+   if(!loop){
+    const end=time+length
+    level.gain.setValueAtTime(.42,Math.max(now+.045,end-.45))
+    level.gain.linearRampToValueAtTime(0,end)
+    node.stop(end)
+   }
+   active={node,level}
+  }catch{} // A missing recording must never interrupt the reveal.
+ }
+ function room(){start();cue('device/garden-room.wav',0,Infinity,true)}
+ function reveal(i){start();cue(tracks[i],0,13)}
+ function returning(i){cue(tracks[i],13,6.45)}
+ function settle(){
+  if(!music||!ctx||finished)return stop()
+  tail=setTimeout(stop,2750)
  }
  function sequence(list){
   let i=0
@@ -110,7 +140,6 @@ export function galleryAudio(){
   motion(.105/1.53,.62/1.53,.027,false)
   motion(.62/1.53,.787/1.53,.043,true)
   motion(.524+.295*.07,.524+.295*.85,.023,true)
-  if(!reverse)cues.push([.62/1.53,chime])
   return sequence(cues.sort((a,b)=>a[0]-b[0]))
  }
  const back=travel(true,4.6),keys=revealKeys(1.14)
@@ -120,6 +149,7 @@ export function galleryAudio(){
   window.removeEventListener('pagehide',stop)
   if(finished)return
   finished=true
+  clearTimeout(tail);fade()
   if(!ctx)return
   bus.gain.setTargetAtTime(0,ctx.currentTime,.055)
   setTimeout(()=>ctx.close().catch(()=>{}),330)
@@ -131,5 +161,5 @@ export function galleryAudio(){
  }
  document.addEventListener('visibilitychange',visibility)
  window.addEventListener('pagehide',stop,{once:true})
- return {start,back,keys,deploy,seal,rise,stop,press(){start();click(0,.064)},release(){click(1,.034)}}
+ return {start,room,reveal,returning,settle,back,keys,deploy,seal,rise,stop,press(){start();click(0,.064)},release(){click(1,.034)}}
 }

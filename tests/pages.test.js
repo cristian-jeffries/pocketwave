@@ -85,7 +85,7 @@ test('both view entry points and their lazy dependencies ship together',t=>{
   }
   visit('index.html')
   for(const name of ['showroom.html','showroom.css','studio.css','view-fade.js','view-fade.css','power-guide.css',
-    'device/power-guide.mjs','device/showroom-audio.mjs','device/space.mjs','hardware.wav','handheld.html']){
+    'device/power-guide.mjs','device/showroom-audio.mjs','device/space.mjs','hardware.wav','device/garden-room.wav','device/garden-original.wav','device/garden-crimson.wav','device/garden-graphite.wav','device/garden-glacier.wav','handheld.html']){
     assert.ok(seen.has(name),name)
   }
 })
